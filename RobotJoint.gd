@@ -28,7 +28,8 @@ func configure(
 	min_angle_deg = min_angle
 	max_angle_deg = max_angle
 	rotation_speed_deg = speed
-	initial_angle_deg = initial_angle
+
+	set_angle(initial_angle)
 
 
 func _ready() -> void:
