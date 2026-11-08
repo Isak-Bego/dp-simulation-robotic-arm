@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://dobfxbm2vynsv" path="res://RobotController.gd" id="1_3vi8l"]
 [ext_resource type="PackedScene" uid="uid://dxw24rtws6i0j" path="res://y_rot_joint.tscn" id="2_8rhti"]
 [ext_resource type="PackedScene" uid="uid://cpfh4tbksnrqx" path="res://z_rot_joint.tscn" id="3_8rhti"]
+[ext_resource type="Script" uid="uid://d28dk0ya7fp0q" path="res://JointAnglePanel.gd" id="4_panel"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ohhpf"]
 albedo_color = Color(0.7186533, 0.993038, 0.8336603, 1)
@@ -33,3 +34,9 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86356556, 0)
 
 [node name="ZJointPivot" parent="YJointPivot" unique_id=2035275337 instance=ExtResource("3_8rhti")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96227396, 0)
+
+[node name="ZJointPivot1" parent="YJointPivot/ZJointPivot" unique_id=710199338 instance=ExtResource("3_8rhti")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0051254034, 1.0519872, -0.0026439428)
+
+[node name="JointAnglePanel" type="CanvasLayer" parent="." unique_id=1914117896]
+script = ExtResource("4_panel")
