@@ -1,24 +1,43 @@
-extends MeshInstance3D 
+extends MeshInstance3D
 
-@export var rotation_angle: float = 0.025
-var current_rotation = 0.0
-var allowed_rotation = 0.0
+@export var rotation_angle_deg: float = 2.0
+@export var angle_restricted: bool = true
+@export var max_angle_deg: float = 50.0
+@export var min_angle_deg: float = -230.0
 
-func _process(delta): 
+var current_angle: float = 0.0
+
+
+func set_angle(requested_angle_deg: float) -> void:
+	var requested_angle = deg_to_rad(requested_angle_deg)
 	
-	if Input.is_action_pressed("rotate_up"): 
-		current_rotation = rotation_angle
-		if (allowed_rotation == 0.0 or allowed_rotation == current_rotation): 
-			rotate_z(current_rotation)
-	if Input.is_action_pressed("rotate_down"): 
-		current_rotation = -rotation_angle
-		if (allowed_rotation == 0.0 or allowed_rotation == current_rotation):
-			rotate_z(current_rotation)
+	if angle_restricted: 
+		var max_angle = deg_to_rad(max_angle_deg)
+		var min_angle = deg_to_rad(min_angle_deg)
+
+		current_angle = clampf(
+			requested_angle,
+			min_angle,
+			max_angle
+		)
+	else: 
+		current_angle = requested_angle
+		
+	rotation.x = current_angle
 
 
-func _on_area_3d_area_entered(area: Area3D) -> void:
-	allowed_rotation = -current_rotation
+func rotate_joint(direction: float) -> void:
+	var requested_angle = rad_to_deg(current_angle) + direction * rotation_angle_deg
+	set_angle(requested_angle)
 
 
-func _on_area_3d_area_exited(area: Area3D) -> void:
-	allowed_rotation = 0.0
+func _ready() -> void:
+	set_angle(rad_to_deg(rotation.z))
+
+
+func _process(delta: float) -> void:
+	if Input.is_action_pressed("rotate_up"):
+		rotate_joint(1.0)
+
+	if Input.is_action_pressed("rotate_down"):
+		rotate_joint(-1.0)
