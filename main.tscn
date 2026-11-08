@@ -1,0 +1,24 @@
+[gd_scene format=3 uid="uid://dqnrk243e7rx1"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_xnjps"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xnjps"]
+size = Vector3(50, 1, 50)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_f0vwf"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_ktb5p"]
+material = SubResource("StandardMaterial3D_f0vwf")
+size = Vector3(50, 1, 50)
+
+[node name="Main" type="Node" unique_id=810648368]
+
+[node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=392295876]
+physics_material_override = SubResource("PhysicsMaterial_xnjps")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StaticBody3D" unique_id=1684289589]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.269104)
+shape = SubResource("BoxShape3D_xnjps")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="StaticBody3D/CollisionShape3D" unique_id=967299955]
+mesh = SubResource("BoxMesh_ktb5p")
