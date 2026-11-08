@@ -1,7 +1,8 @@
 [gd_scene format=3 uid="uid://dmmj0c3ktg85g"]
 
 [ext_resource type="Script" uid="uid://dobfxbm2vynsv" path="res://RobotController.gd" id="1_3vi8l"]
-[ext_resource type="Script" uid="uid://dkrfm2moydhu2" path="res://RobotJoint.gd" id="1_rpg24"]
+[ext_resource type="PackedScene" uid="uid://dxw24rtws6i0j" path="res://y_rot_joint.tscn" id="2_8rhti"]
+[ext_resource type="PackedScene" uid="uid://cpfh4tbksnrqx" path="res://z_rot_joint.tscn" id="3_8rhti"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ohhpf"]
 albedo_color = Color(0.7186533, 0.993038, 0.8336603, 1)
@@ -10,22 +11,6 @@ albedo_color = Color(0.7186533, 0.993038, 0.8336603, 1)
 height = 0.45959473
 
 [sub_resource type="Skin" id="Skin_8rhti"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rpg24"]
-render_priority = 1
-albedo_color = Color(0.9761184, 0.63658756, 0, 1)
-metallic = 0.21
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3vi8l"]
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_ktb5p"]
-top_radius = 0.50097656
-bottom_radius = 0.50097656
-height = 0.06454468
-
-[sub_resource type="CapsuleMesh" id="CapsuleMesh_ktb5p"]
-radius = 0.12646484
-height = 1.2597198
 
 [node name="Base" type="Node3D" unique_id=1405688252]
 script = ExtResource("1_3vi8l")
@@ -36,31 +21,15 @@ material_override = SubResource("StandardMaterial3D_ohhpf")
 mesh = SubResource("CylinderMesh_xnjps")
 skin = SubResource("Skin_8rhti")
 
-[node name="Rotator" type="MeshInstance3D" parent="." unique_id=795801298]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7672702, 0)
-material_override = SubResource("StandardMaterial3D_rpg24")
-material_overlay = SubResource("StandardMaterial3D_3vi8l")
-mesh = SubResource("CylinderMesh_ktb5p")
-script = ExtResource("1_rpg24")
-
-[node name="link" type="MeshInstance3D" parent="Rotator" unique_id=158738577]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.008167639, 0.5530094, -0.009662241)
-mesh = SubResource("CapsuleMesh_ktb5p")
-
-[node name="Rotator2" type="MeshInstance3D" parent="Rotator" unique_id=2031675039]
-transform = Transform3D(-0.0015681869, 0.097539105, 0.99523044, -0.9998707, -0.016075438, -2.8652994e-10, 0.015998766, -0.99510175, 0.09755172, 0.019845128, 1.0214084, -0.16252065)
-material_override = SubResource("StandardMaterial3D_rpg24")
-material_overlay = SubResource("StandardMaterial3D_3vi8l")
-mesh = SubResource("CylinderMesh_ktb5p")
-script = ExtResource("1_rpg24")
-
-[node name="link" type="MeshInstance3D" parent="Rotator/Rotator2" unique_id=786556803]
-transform = Transform3D(0.999738, 0.016248362, 0.016074458, 0.016248355, -0.010628149, -0.99981093, -0.01607445, 0.9998113, -0.010889329, -0.04313445, -0.035126314, 0.6309383)
-mesh = SubResource("CapsuleMesh_ktb5p")
-
 [node name="AreaLight3D" type="AreaLight3D" parent="." unique_id=1249486870]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5192963, 1.4516724, 0.8030591)
 light_energy = 3.31
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=154024218]
 transform = Transform3D(-0.6979453, 0.0005738576, 0.7161509, 0, 0.9999997, -0.00080130796, -0.7161511, -0.0005592691, -0.6979451, 2.0871148, 1.1145625, -1.8089503)
+
+[node name="YJointPivot" parent="." unique_id=1533002382 instance=ExtResource("2_8rhti")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86356556, 0)
+
+[node name="ZJointPivot" parent="YJointPivot" unique_id=2035275337 instance=ExtResource("3_8rhti")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96227396, 0)

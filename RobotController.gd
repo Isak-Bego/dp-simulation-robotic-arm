@@ -1,7 +1,7 @@
 extends Node3D
 
-@onready var joint_y: RobotJoint = $Rotator
-@onready var joint_z: RobotJoint = $Rotator/Rotator2
+@onready var joint_y: RobotJoint = $YJointPivot
+@onready var joint_z: RobotJoint = $YJointPivot/ZJointPivot
 
 
 func _ready() -> void:
@@ -18,10 +18,10 @@ func _ready() -> void:
 
 	# Configure X-axis joint
 	joint_z.configure(
-		Vector3(0, 1, 0),  # Rotation axis
-		true,              # Angle restricted?
-		-230.0,            # Minimum angle
-		50.0,              # Maximum angle
+		Vector3(0, 0, 1),  # Rotation axis
+		false,              # Angle restricted?
+		-100,            # Minimum angle
+		-30.0,              # Maximum angle
 		120.0,             # Rotation speed
 		0.0                # Initial angle
 	)
