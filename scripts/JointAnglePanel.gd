@@ -4,7 +4,6 @@ extends CanvasLayer
 ## current angle live, and lets you set each angle with a slider.
 ## It auto-discovers joints, so any joint you add later appears automatically.
 
-const UNLIMITED_RANGE := 360.0
 
 # Per-joint UI state, so _process can refresh the labels/sliders.
 var _rows: Array = []
@@ -18,7 +17,9 @@ func _ready() -> void:
 
 	var joints: Array = []
 	_collect_joints(get_tree().current_scene, joints)
-	_build_ui(joints)
+	var effector := _find_end_effector(get_tree().current_scene)
+
+	_build_ui(joints, effector)
 
 
 func _process(_delta: float) -> void:
@@ -38,8 +39,16 @@ func _collect_joints(node: Node, out: Array) -> void:
 			out.append(child)
 		_collect_joints(child, out)
 
+func _find_end_effector(node: Node) -> EndEffector:
+	for child in node.get_children():
+		if child is EndEffector:
+			return child
+		var found := _find_end_effector(child)
+		if found != null:
+			return found
+	return null
 
-func _build_ui(joints: Array) -> void:
+func _build_ui(joints: Array, effector: EndEffector) -> void:
 	var panel := PanelContainer.new()
 	panel.anchor_left = 0.0
 	panel.anchor_top = 0.0
@@ -72,6 +81,9 @@ func _build_ui(joints: Array) -> void:
 
 	for joint in joints:
 		_add_joint_row(vbox, joint)
+	
+	if effector != null:
+		GuiGripper.add_to(vbox, effector)
 
 
 func _add_joint_row(parent: VBoxContainer, joint: RobotJoint) -> void:
@@ -99,13 +111,9 @@ func _add_joint_row(parent: VBoxContainer, joint: RobotJoint) -> void:
 	slider.custom_minimum_size = Vector2(220, 0)
 	slider.step = 0.1
 
-	if joint.use_limits:
-		slider.min_value = joint.min_angle_deg
-		slider.max_value = joint.max_angle_deg
-	else:
-		slider.min_value = -UNLIMITED_RANGE
-		slider.max_value = UNLIMITED_RANGE
-
+	slider.min_value = joint.min_angle_deg
+	slider.max_value = joint.max_angle_deg
+	
 	slider.set_value_no_signal(clampf(joint.get_angle(), slider.min_value, slider.max_value))
 	slider.value_changed.connect(func(new_value: float) -> void:
 		joint.set_angle(new_value)
