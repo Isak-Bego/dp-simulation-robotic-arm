@@ -1,0 +1,32 @@
+[gd_scene format=3 uid="uid://cpfh4tbksnrqx"]
+
+[ext_resource type="Script" uid="uid://dkrfm2moydhu2" path="res://presentation/joints/RobotJoint.gd" id="1_76u2x"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rpg24"]
+render_priority = 1
+albedo_color = Color(0.9761184, 0.63658756, 0, 1)
+metallic = 0.21
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3vi8l"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_ktb5p"]
+top_radius = 0.20898438
+bottom_radius = 0.20898438
+height = 0.06454468
+
+[sub_resource type="CapsuleMesh" id="CapsuleMesh_ktb5p"]
+radius = 0.12646484
+height = 1.2597198
+
+[node name="ZJointPivot" type="Node3D" unique_id=2035275337]
+script = ExtResource("1_76u2x")
+
+[node name="ZJoint" type="MeshInstance3D" parent="." unique_id=1606933435]
+transform = Transform3D(0.9999999, 0, 0, 0, -4.3711385e-08, 1, 0, -0.9999999, -4.371139e-08, 0, 0, 0)
+material_override = SubResource("StandardMaterial3D_rpg24")
+material_overlay = SubResource("StandardMaterial3D_3vi8l")
+mesh = SubResource("CylinderMesh_ktb5p")
+
+[node name="ZJointLink" type="MeshInstance3D" parent="ZJoint" unique_id=1090749144]
+transform = Transform3D(0.99987584, 0.01570734, -3.623836e-08, -3.6617823e-08, 2.3870868e-08, -0.9999994, -0.01570733, 0.99987644, 2.444308e-08, -0.0018545466, -0.012537577, 0.50707734)
+mesh = SubResource("CapsuleMesh_ktb5p")

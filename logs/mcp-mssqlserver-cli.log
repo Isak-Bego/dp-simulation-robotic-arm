@@ -3,3 +3,39 @@
 2026-11-08T22:36:34.468Z | INFO | MCP MSSQL Server process started with PID: 25391
 2026-11-08T22:36:34.468Z | INFO | Signal handlers registered for SIGINT and SIGTERM
 2026-11-08T22:36:34.469Z | INFO | Press Ctrl+C to gracefully shutdown the server
+2026-11-10T09:30:38.907Z | INFO | Received SIGTERM, shutting down server...
+2026-11-10T09:30:38.908Z | INFO | Sent SIGTERM signal to server process 25391
+2026-11-10T09:30:38.928Z | INFO | MCP MSSQL Server exited with code: 0
+2026-11-10T09:30:38.929Z | INFO | Server requested restart, restarting...
+2026-11-10T09:30:39.071Z | INFO | Received SIGTERM, shutting down server...
+2026-11-10T09:30:39.072Z | INFO | Sent SIGTERM signal to server process 25391
+2026-11-10T09:30:39.077Z | INFO | Received SIGTERM, shutting down server...
+2026-11-10T09:30:39.078Z | INFO | Sent SIGTERM signal to server process 25391
+2026-11-10T09:30:40.932Z | INFO | Starting MCP MSSQL Server with environment: | {"MSSQL_SERVER":"3.75.248.165","MSSQL_PORT":"1433","MSSQL_USER":"sa","MSSQL_DATABASE":"mfassetmgmt","MSSQL_SCHEMA":"dbo","MSSQL_ENCRYPT":"false","MSSQL_TRUST_SERVER_CERTIFICATE":"true"}
+2026-11-10T09:30:40.949Z | INFO | MCP MSSQL Server process started with PID: 33390
+2026-11-10T09:30:40.952Z | INFO | Signal handlers registered for SIGINT and SIGTERM
+2026-11-10T09:30:40.957Z | INFO | Press Ctrl+C to gracefully shutdown the server
+2026-11-10T09:30:40.961Z | ERROR | Uncaught exception in CLI: | {"error":"write EPIPE","stack":"Error: write EPIPE\n    at afterWriteDispatched (node:internal/stream_base_commons:159:15)\n    at writeGeneric (node:internal/stream_base_commons:150:3)\n    at Socket._writeGeneric (node:net:971:11)\n    at Socket._write (node:net:983:8)\n    at writeOrBuffer (node:internal/streams/writable:572:12)\n    at _write (node:internal/streams/writable:501:10)\n    at Writable.write (node:internal/streams/writable:510:10)\n    at writeLog (/Users/isakbego/.npm/_npx/ffdd41263fd07c20/node_modules/@liangshanli/mcp-server-mssqlserver/bin/cli.js:52:20)\n    at startServer (/Users/isakbego/.npm/_npx/ffdd41263fd07c20/node_modules/@liangshanli/mcp-server-mssqlserver/bin/cli.js:88:3)\n    at Timeout._onTimeout (/Users/isakbego/.npm/_npx/ffdd41263fd07c20/node_modules/@liangshanli/mcp-server-mssqlserver/bin/cli.js:128:7)"}
+2026-11-10T09:30:40.963Z | INFO | CLI process exiting with code: 1
+2026-11-10T09:39:19.968Z | INFO | Starting MCP MSSQL Server from: /Users/isakbego/.npm/_npx/ffdd41263fd07c20/node_modules/@liangshanli/mcp-server-mssqlserver/src/server-final.js
+2026-11-10T09:39:19.970Z | INFO | Starting MCP MSSQL Server with environment: | {"MSSQL_SERVER":"3.75.248.165","MSSQL_PORT":"1433","MSSQL_USER":"sa","MSSQL_DATABASE":"mfassetmgmt","MSSQL_SCHEMA":"dbo","MSSQL_ENCRYPT":"false","MSSQL_TRUST_SERVER_CERTIFICATE":"true"}
+2026-11-10T09:39:19.984Z | INFO | MCP MSSQL Server process started with PID: 2963
+2026-11-10T09:39:19.985Z | INFO | Signal handlers registered for SIGINT and SIGTERM
+2026-11-10T09:39:19.985Z | INFO | Press Ctrl+C to gracefully shutdown the server
+2026-11-11T11:41:03.211Z | INFO | Received SIGTERM, shutting down server...
+2026-11-11T11:41:03.224Z | INFO | Sent SIGTERM signal to server process 2963
+2026-11-11T11:41:03.230Z | INFO | Received SIGTERM, shutting down server...
+2026-11-11T11:41:03.230Z | INFO | Sent SIGTERM signal to server process 2963
+2026-11-11T11:41:03.247Z | INFO | MCP MSSQL Server exited with code: 0
+2026-11-11T11:41:03.247Z | INFO | Server requested restart, restarting...
+2026-11-11T11:41:05.251Z | INFO | Starting MCP MSSQL Server with environment: | {"MSSQL_SERVER":"3.75.248.165","MSSQL_PORT":"1433","MSSQL_USER":"sa","MSSQL_DATABASE":"mfassetmgmt","MSSQL_SCHEMA":"dbo","MSSQL_ENCRYPT":"false","MSSQL_TRUST_SERVER_CERTIFICATE":"true"}
+2026-11-11T11:41:05.266Z | INFO | MCP MSSQL Server process started with PID: 88296
+2026-11-11T11:41:05.268Z | INFO | Signal handlers registered for SIGINT and SIGTERM
+2026-11-11T11:41:05.268Z | INFO | Press Ctrl+C to gracefully shutdown the server
+2026-11-11T11:41:05.270Z | ERROR | Uncaught exception in CLI: | {"error":"write EPIPE","stack":"Error: write EPIPE\n    at afterWriteDispatched (node:internal/stream_base_commons:159:15)\n    at writeGeneric (node:internal/stream_base_commons:150:3)\n    at Socket._writeGeneric (node:net:971:11)\n    at Socket._write (node:net:983:8)\n    at writeOrBuffer (node:internal/streams/writable:572:12)\n    at _write (node:internal/streams/writable:501:10)\n    at Writable.write (node:internal/streams/writable:510:10)\n    at writeLog (/Users/isakbego/.npm/_npx/ffdd41263fd07c20/node_modules/@liangshanli/mcp-server-mssqlserver/bin/cli.js:52:20)\n    at startServer (/Users/isakbego/.npm/_npx/ffdd41263fd07c20/node_modules/@liangshanli/mcp-server-mssqlserver/bin/cli.js:88:3)\n    at Timeout._onTimeout (/Users/isakbego/.npm/_npx/ffdd41263fd07c20/node_modules/@liangshanli/mcp-server-mssqlserver/bin/cli.js:128:7)"}
+2026-11-11T11:41:05.273Z | INFO | CLI process exiting with code: 1
+2026-11-11T13:28:07.606Z | INFO | Starting MCP MSSQL Server from: /Users/isakbego/.npm/_npx/ffdd41263fd07c20/node_modules/@liangshanli/mcp-server-mssqlserver/src/server-final.js
+2026-11-11T13:28:07.608Z | INFO | Starting MCP MSSQL Server with environment: | {"MSSQL_SERVER":"3.75.248.165","MSSQL_PORT":"1433","MSSQL_USER":"sa","MSSQL_DATABASE":"mfassetmgmt","MSSQL_SCHEMA":"dbo","MSSQL_ENCRYPT":"false","MSSQL_TRUST_SERVER_CERTIFICATE":"true"}
+2026-11-11T13:28:07.609Z | INFO | MCP MSSQL Server process started with PID: 90931
+2026-11-11T13:28:07.609Z | INFO | Signal handlers registered for SIGINT and SIGTERM
+2026-11-11T13:28:07.610Z | INFO | Press Ctrl+C to gracefully shutdown the server

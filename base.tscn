@@ -1,10 +1,10 @@
 [gd_scene format=3 uid="uid://dmmj0c3ktg85g"]
 
-[ext_resource type="Script" uid="uid://dobfxbm2vynsv" path="res://scripts/RobotController.gd" id="1_3vi8l"]
-[ext_resource type="PackedScene" uid="uid://dxw24rtws6i0j" path="res://components/joints/y_rot_joint.tscn" id="2_8rhti"]
-[ext_resource type="PackedScene" uid="uid://cpfh4tbksnrqx" path="res://components/joints/z_rot_joint.tscn" id="3_8rhti"]
-[ext_resource type="PackedScene" uid="uid://d1sqlii4xop5i" path="res://components/grippers/parallel_gripper/parallel_gripper.tscn" id="4_21bcp"]
-[ext_resource type="Script" uid="uid://d28dk0ya7fp0q" path="res://scripts/JointAnglePanel.gd" id="4_panel"]
+[ext_resource type="Script" uid="uid://dobfxbm2vynsv" path="res://control/RobotController.gd" id="1_3vi8l"]
+[ext_resource type="PackedScene" uid="uid://dxw24rtws6i0j" path="res://presentation/joints/y_rot_joint.tscn" id="2_8rhti"]
+[ext_resource type="PackedScene" uid="uid://cpfh4tbksnrqx" path="res://presentation/joints/z_rot_joint.tscn" id="3_8rhti"]
+[ext_resource type="PackedScene" uid="uid://d1sqlii4xop5i" path="res://presentation/effectors/parallel_gripper/parallel_gripper.tscn" id="4_21bcp"]
+[ext_resource type="Script" uid="uid://d28dk0ya7fp0q" path="res://presentation/ui/JointAnglePanel.gd" id="4_panel"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ohhpf"]
 albedo_color = Color(0.7186533, 0.993038, 0.8336603, 1)
@@ -16,6 +16,8 @@ height = 0.45959473
 
 [node name="Base" type="Node3D" unique_id=1405688252]
 script = ExtResource("1_3vi8l")
+yaw_joint_path = NodePath("YJointPivot")
+pitch_joint_path = NodePath("YJointPivot/ZJointPivot1")
 
 [node name="Static" type="MeshInstance3D" parent="." unique_id=1062207109]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.46459302, 0.0023397654)
@@ -32,12 +34,27 @@ transform = Transform3D(-0.6979453, 0.0005738576, 0.7161509, 0, 0.9999997, -0.00
 
 [node name="YJointPivot" parent="." unique_id=1533002382 instance=ExtResource("2_8rhti")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86356556, 0)
+rotation_axis = Vector3(0, 1, 0)
+min_angle_deg = -360.0
+max_angle_deg = 360.0
+rotation_speed_deg = 120.0
+initial_angle_deg = 141.0
 
 [node name="ZJointPivot1" parent="YJointPivot" unique_id=2035275337 instance=ExtResource("3_8rhti")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96227396, 0)
+rotation_axis = Vector3(0, 0, 1)
+min_angle_deg = -120.0
+max_angle_deg = 120.0
+rotation_speed_deg = 120.0
+initial_angle_deg = 48.0
 
 [node name="ZJointPivot2" parent="YJointPivot/ZJointPivot1" unique_id=710199338 instance=ExtResource("3_8rhti")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0051254034, 1.0519872, -0.0026439428)
+rotation_axis = Vector3(0, 0, 1)
+min_angle_deg = -90.0
+max_angle_deg = 90.0
+rotation_speed_deg = 120.0
+initial_angle_deg = 79.0
 
 [node name="ParallelGripper" parent="YJointPivot/ZJointPivot1/ZJointPivot2" unique_id=692161044 instance=ExtResource("4_21bcp")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1389999, 0)
