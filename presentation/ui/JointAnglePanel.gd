@@ -8,12 +8,18 @@ extends CanvasLayer
 # Per-joint UI state, so _process can refresh the labels/sliders.
 var _rows: Array = []
 
+# Where UI-created commands are sent (the controller / scene root). Discovered
+# at runtime and talked to via a minimal submit() method, so the presentation
+# layer does not take a hard dependency on the control layer's concrete type.
+var _sink: Object = null
+
 
 func _ready() -> void:
 	# Wait one frame so every RobotJoint has run its own _ready() and applied
 	# its configured limits before we read them to build the sliders.
 	await get_tree().process_frame
 
+	_sink = get_tree().current_scene
 	var joints := RobotTree.collect_joints(get_tree().current_scene)
 	var effector := RobotTree.find_end_effector(get_tree().current_scene)
 
@@ -67,7 +73,7 @@ func _build_ui(joints: Array, effector: EndEffector) -> void:
 		_add_joint_row(vbox, joint)
 	
 	if effector != null:
-		GuiGripper.add_to(vbox, effector)
+		GuiGripper.add_to(vbox, effector, _sink)
 
 
 func _add_joint_row(parent: VBoxContainer, joint: RobotJoint) -> void:
@@ -100,7 +106,12 @@ func _add_joint_row(parent: VBoxContainer, joint: RobotJoint) -> void:
 	
 	slider.set_value_no_signal(clampf(joint.get_angle(), slider.min_value, slider.max_value))
 	slider.value_changed.connect(func(new_value: float) -> void:
-		joint.set_angle(new_value)
+		# Route through the command queue when a sink is available, so the UI is
+		# just another command producer; fall back to a direct call otherwise.
+		if _sink != null and _sink.has_method("submit"):
+			_sink.submit(RotateJointCommand.new(joint.model(), new_value))
+		else:
+			joint.set_angle(new_value)
 	)
 	row.add_child(slider)
 

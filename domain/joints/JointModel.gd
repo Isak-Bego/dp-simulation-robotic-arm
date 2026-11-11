@@ -9,6 +9,10 @@ extends RefCounted
 ## 3D scene. The RobotJoint view owns one of these and turns `current_angle_deg`
 ## into an actual 3D rotation.
 
+## Emitted whenever the joint's angle changes, so the view can observe the model
+## and re-render instead of the view driving rendering itself.
+signal changed
+
 var rotation_axis: Vector3 = Vector3(0, 0, 1)
 var min_angle_deg: float = -360.0
 var max_angle_deg: float = 360.0
@@ -34,6 +38,7 @@ func configure(
 
 func set_angle(requested_angle_deg: float) -> void:
 	current_angle_deg = clampf(requested_angle_deg, min_angle_deg, max_angle_deg)
+	changed.emit()
 
 
 func rotate_by(delta_angle_deg: float) -> void:

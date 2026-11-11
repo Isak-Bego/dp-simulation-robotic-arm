@@ -32,3 +32,16 @@ static func find_end_effector(root: Node) -> EndEffector:
 		if found != null:
 			return found
 	return null
+
+
+## Assemble a scene-free ArmModel from the views in the scene, referencing the
+## same model instances the views render. Each joint view's local position is
+## captured as that joint's segment offset so kinematics has the geometry.
+static func build_arm_model(root: Node) -> ArmModel:
+	var arm := ArmModel.new()
+	for joint_view in collect_joints(root):
+		arm.add_joint(joint_view.model(), joint_view.position)
+	var effector_view := find_end_effector(root)
+	if effector_view != null:
+		arm.set_effector(effector_view.get_model(), effector_view.position)
+	return arm

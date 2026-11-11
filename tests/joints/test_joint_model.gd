@@ -76,3 +76,12 @@ func test_rotate_towards_never_exceeds_limit() -> void:
 	model.configure(Vector3(0, 0, 1), -30, 30, 1000, 0)
 	model.rotate_towards(100, 1.0)  # target clamped to 30 before moving.
 	assert_float(model.get_angle()).is_equal(30.0)
+
+
+func test_set_angle_emits_changed() -> void:
+	var model := JointModel.new()
+	model.configure(Vector3(0, 0, 1), -90, 90, 120, 0)
+	var count := [0]
+	model.changed.connect(func() -> void: count[0] += 1)
+	model.set_angle(10)
+	assert_int(count[0]).is_equal(1)

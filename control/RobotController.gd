@@ -1,13 +1,12 @@
 extends Node3D
 
-## Control layer: translates raw keyboard input into joint rotations and
-## gripper actions.
+## Control layer: turns input into Command objects and runs them through a
+## CommandQueue, which is the single authority that mutates the domain models.
 ##
-## It holds no joint configuration (each RobotJoint configures itself from its
-## own @export values) and references the joints it drives through exported
-## NodePaths, so it no longer depends on the exact scene hierarchy. This narrow
-## responsibility is also the natural seam for a future command queue: instead
-## of calling the joints directly, _process() would enqueue Command objects.
+## Because the joint/effector *views* now observe their models and re-render on
+## change, every action - keyboard here, or the UI's sliders and gripper button
+## via submit() - flows through the same queue and the same models. This is the
+## Command pattern driving the whole arm.
 
 # Assigned in the scene. The yaw joint rotates left/right, the pitch joint up/down.
 @export var yaw_joint_path: NodePath
@@ -17,6 +16,8 @@ extends Node3D
 @onready var _pitch_joint: RobotJoint = get_node_or_null(pitch_joint_path) as RobotJoint
 
 var _end_effector: EndEffector
+var _arm: ArmModel
+var _queue: CommandQueue = CommandQueue.new()
 
 
 func _ready() -> void:
@@ -24,22 +25,37 @@ func _ready() -> void:
 	if _end_effector == null:
 		push_warning("RobotController: no EndEffector found, gripper input is disabled.")
 
+	# Scene-free aggregate of the arm, with a forward-kinematics strategy. It
+	# references the same models the views render and the commands mutate.
+	_arm = RobotTree.build_arm_model(self)
+	_arm.set_kinematics(ForwardKinematics.new())
+
+
+## Entry point the UI (and anything else) uses to hand a command to the queue.
+func submit(command: Command) -> void:
+	_queue.enqueue(command)
+
 
 func _process(delta: float) -> void:
+	_handle_input(delta)
+	_queue.execute_all()
+
+
+func _handle_input(delta: float) -> void:
 	if _yaw_joint != null:
+		var yaw := _yaw_joint.model()
 		if Input.is_action_pressed("rotate_clockwise"):
-			_yaw_joint.rotate_by(_yaw_joint.rotation_speed_deg * delta)
+			submit(RotateJointCommand.new(yaw, yaw.get_angle() + yaw.rotation_speed_deg * delta))
 		if Input.is_action_pressed("rotate_counter_clockwise"):
-			_yaw_joint.rotate_by(-_yaw_joint.rotation_speed_deg * delta)
+			submit(RotateJointCommand.new(yaw, yaw.get_angle() - yaw.rotation_speed_deg * delta))
 
 	if _pitch_joint != null:
+		var pitch := _pitch_joint.model()
 		if Input.is_action_pressed("rotate_up"):
-			_pitch_joint.rotate_by(_pitch_joint.rotation_speed_deg * delta)
+			submit(RotateJointCommand.new(pitch, pitch.get_angle() + pitch.rotation_speed_deg * delta))
 		if Input.is_action_pressed("rotate_down"):
-			_pitch_joint.rotate_by(-_pitch_joint.rotation_speed_deg * delta)
+			submit(RotateJointCommand.new(pitch, pitch.get_angle() - pitch.rotation_speed_deg * delta))
 
 	if Input.is_action_just_pressed("toggle_gripper") and _end_effector != null:
-		if _end_effector.is_gripping():
-			_end_effector.release()
-		else:
-			_end_effector.grip()
+		var gripper := _end_effector.get_model()
+		submit(SetGripperCommand.new(gripper, not gripper.is_gripping()))

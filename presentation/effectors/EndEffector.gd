@@ -27,6 +27,11 @@ signal finished_moving
 ## True while a movement is still in progress.
 @abstract func is_moving() -> bool
 
+## The scene-free domain model backing this effector. Exposed so the ArmModel
+## aggregate can reference the same instance this view renders.
+@abstract func get_model() -> EffectorModel
+
+
 ## A tool that adds its own controls to a GUI container. Does nothing by default.
 func build_controls(_parent: Container) -> void:
 	pass

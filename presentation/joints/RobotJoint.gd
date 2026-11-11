@@ -4,13 +4,11 @@ extends Node3D
 ## Presentation-layer view for a single revolute joint.
 ##
 ## All angle / limit / speed logic lives in the scene-free `JointModel`
-## (domain layer). This node is intentionally thin: it exposes the joint's
-## configuration as @export fields so every instance is self-describing in the
-## Inspector, and it turns the model's current angle into a 3D rotation.
-##
-## The public API (configure / set_angle / rotate_by / rotate_towards /
-## get_angle, plus the min/max/speed fields) simply forwards to the model, so
-## the controller and the UI keep working unchanged.
+## (domain layer). This node is a pure view: it OBSERVES its model and
+## re-renders when the model's `changed` signal fires. It never decides the
+## angle itself - commands, the UI or the keyboard mutate the model, and this
+## node just reflects the result. It also exposes the joint's configuration as
+## @export fields so every instance is self-describing in the Inspector.
 
 # Inspector-editable configuration. Each joint instance in the scene carries its
 # own values, so the controller no longer needs to know any joint specifics.
@@ -26,7 +24,9 @@ var rest_basis: Basis
 
 func _ready() -> void:
 	rest_basis = basis
-	# Build the domain model from the Inspector-provided configuration.
+	# Observe the model: any angle change (from a command, the UI or the
+	# keyboard) re-renders this node. The view no longer drives rendering.
+	_model.changed.connect(apply_rotation)
 	configure(
 		rotation_axis,
 		min_angle_deg,
@@ -34,6 +34,7 @@ func _ready() -> void:
 		rotation_speed_deg,
 		initial_angle_deg
 	)
+	apply_rotation()
 
 
 func configure(
@@ -51,22 +52,20 @@ func configure(
 	max_angle_deg = _model.max_angle_deg
 	rotation_speed_deg = _model.rotation_speed_deg
 	initial_angle_deg = _model.initial_angle_deg
-	apply_rotation()
 
 
+# These remain as a convenience/fallback API; each just mutates the model, which
+# emits `changed` and thereby triggers apply_rotation() above.
 func set_angle(requested_angle_deg: float) -> void:
 	_model.set_angle(requested_angle_deg)
-	apply_rotation()
 
 
 func rotate_by(delta_angle_deg: float) -> void:
 	_model.rotate_by(delta_angle_deg)
-	apply_rotation()
 
 
 func rotate_towards(target_angle_deg: float, delta: float) -> void:
 	_model.rotate_towards(target_angle_deg, delta)
-	apply_rotation()
 
 
 func apply_rotation() -> void:
@@ -78,3 +77,9 @@ func apply_rotation() -> void:
 
 func get_angle() -> float:
 	return _model.get_angle()
+
+
+## The scene-free domain model backing this view. Exposed so the ArmModel
+## aggregate (and sensors) can reference the same instance this view renders.
+func model() -> JointModel:
+	return _model
