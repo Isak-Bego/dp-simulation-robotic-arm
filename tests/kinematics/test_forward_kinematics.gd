@@ -5,8 +5,8 @@ extends GdUnitTestSuite
 const EPS := Vector3(0.0001, 0.0001, 0.0001)
 
 
-func _joint(axis: Vector3, angle: float) -> JointModel:
-	var joint := JointModel.new()
+func _joint(axis: Vector3, angle: float) -> RevoluteJoint:
+	var joint := RevoluteJoint.new()
 	joint.configure(axis, -360, 360, 120, angle)
 	return joint
 

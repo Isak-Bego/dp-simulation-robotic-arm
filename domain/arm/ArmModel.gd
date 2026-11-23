@@ -1,39 +1,41 @@
 class_name ArmModel
 extends RefCounted
 
-## Scene-free aggregate of the whole arm (domain layer).
+## Scene-free, AUTHORITATIVE aggregate of the whole arm (domain layer).
 ##
-## Holds the ordered joint models (base -> tip), the per-joint segment offsets
-## needed for kinematics, and the effector model. This is intended to become the
-## single object the control layer (commands/queue) and the sensors talk to.
+## It owns the ordered joints (base -> tip) and the effector, and is the single
+## source of truth for the arm's state. The presentation views (`RobotJoint`,
+## `ParallelGripper`) do NOT own their models anymore: they bind to the model
+## instances held here and simply render whatever these say. Control-layer
+## commands mutate these same models. Because of that, the entire arm can be
+## assembled and simulated without any scene (see tests/arm/test_arm_integration).
 ##
-## STEP B SCAFFOLDING NOTE:
-## Right now the presentation views still OWN and RENDER their own models. This
-## aggregate references those same model instances, so reading angles, running
-## kinematics and observing state through it is already live and correct.
-## Driving the arm *through* this model (so a command mutates it and the views
-## just re-render) is the remaining step: it only requires the views to observe
-## their model instead of owning it. The seams below are built for that.
+## Each joint carries its own `segment_offset`, so there is a single cohesive
+## list instead of two index-aligned arrays that could drift apart.
 
-signal joints_changed
+## Re-emitted whenever any owned joint or the effector changes. Lets observers
+## (e.g. the UI) subscribe once to the arm instead of to every part.
+signal changed
 
-var joints: Array[JointModel] = []
-var segment_offsets: Array[Vector3] = []  # offset of joint i relative to its parent
+var joints: Array[RevoluteJoint] = []
 var effector: EffectorModel
-var tip_offset: Vector3 = Vector3.ZERO    # offset of the effector relative to the last joint
+var tip_offset: Vector3 = Vector3.ZERO  # offset of the effector from the last joint
 
 var _kinematics: Kinematics
 
 
-func add_joint(joint: JointModel, segment_offset: Vector3 = Vector3.ZERO) -> void:
+func add_joint(joint: RevoluteJoint, segment_offset: Vector3 = Vector3.ZERO) -> void:
+	joint.segment_offset = segment_offset
 	joints.append(joint)
-	segment_offsets.append(segment_offset)
-	joints_changed.emit()
+	joint.changed.connect(func() -> void: changed.emit())
+	changed.emit()
 
 
 func set_effector(value: EffectorModel, offset: Vector3 = Vector3.ZERO) -> void:
 	effector = value
 	tip_offset = offset
+	if effector != null:
+		effector.changed.connect(func() -> void: changed.emit())
 
 
 func set_kinematics(value: Kinematics) -> void:
@@ -48,13 +50,26 @@ func joint_angles() -> Array[float]:
 
 
 ## Position/orientation of the end effector, delegated to the current kinematics
-## strategy (forward kinematics today, an inverse solver could be added later).
+## strategy (forward kinematics today; another solver could be swapped in).
 func end_effector_transform() -> Transform3D:
 	assert(_kinematics != null, "ArmModel: no kinematics strategy set")
 	return _kinematics.forward(self)
 
 
-## Advance time-based domain state (currently just the effector animation).
+## Single domain step: ease every moving joint toward its target and advance the
+## effector. One call per frame drives the whole simulation; the views re-render
+## from the `changed` signals this produces.
 func advance(delta: float) -> void:
+	for joint in joints:
+		if joint.is_moving():
+			joint.advance(delta)
 	if effector != null and effector.is_moving():
 		effector.advance(delta)
+
+
+## True when nothing is still moving (all joints and the effector are at target).
+func is_settled() -> bool:
+	for joint in joints:
+		if joint.is_moving():
+			return false
+	return effector == null or not effector.is_moving()

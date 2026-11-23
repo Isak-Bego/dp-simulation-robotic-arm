@@ -1,10 +1,11 @@
 [gd_scene format=3 uid="uid://dmmj0c3ktg85g"]
 
 [ext_resource type="Script" uid="uid://dobfxbm2vynsv" path="res://control/RobotController.gd" id="1_3vi8l"]
-[ext_resource type="PackedScene" uid="uid://dxw24rtws6i0j" path="res://presentation/joints/y_rot_joint.tscn" id="2_8rhti"]
-[ext_resource type="PackedScene" uid="uid://cpfh4tbksnrqx" path="res://presentation/joints/z_rot_joint.tscn" id="3_8rhti"]
+[ext_resource type="PackedScene" uid="uid://dxw24rtws6i0j" path="res://presentation/joints/base_joint.tscn" id="2_8rhti"]
+[ext_resource type="PackedScene" uid="uid://cpfh4tbksnrqx" path="res://presentation/joints/arm_joint.tscn" id="3_8rhti"]
 [ext_resource type="PackedScene" uid="uid://d1sqlii4xop5i" path="res://presentation/effectors/parallel_gripper/parallel_gripper.tscn" id="4_21bcp"]
 [ext_resource type="Script" uid="uid://d28dk0ya7fp0q" path="res://presentation/ui/JointAnglePanel.gd" id="4_panel"]
+[ext_resource type="Script" uid="uid://b8xk2qmvn4rp7" path="res://presentation/ui/EventLog.gd" id="5_evlog"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ohhpf"]
 albedo_color = Color(0.7186533, 0.993038, 0.8336603, 1)
@@ -61,3 +62,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1389999, 0)
 
 [node name="JointAnglePanel" type="CanvasLayer" parent="." unique_id=1914117896]
 script = ExtResource("4_panel")
+
+[node name="EventLog" type="CanvasLayer" parent="." unique_id=1914117897]
+script = ExtResource("5_evlog")

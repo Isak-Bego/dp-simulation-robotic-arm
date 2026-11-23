@@ -1,44 +1,54 @@
 class_name CommandQueue
 extends RefCounted
 
-## Stores commands and executes them in order (Command pattern, control layer).
+## Stores commands and runs them one at a time, in order (Command pattern,
+## control layer). This is time-sequenced: a command is started, then the queue
+## waits until that command reports `is_done()` (its motion has finished) before
+## starting the next one. The caller drives it by calling `update()` once per
+## frame, after advancing the domain (`ArmModel.advance`).
 ##
-## For now execute_next()/execute_all() run synchronously. Time-sequenced
-## execution that waits for each command's motion to finish (via the effector's
-## finished_moving signal or a joint reaching its target) is a later refinement
-## that would live here, leaving the command and UI code untouched.
+## Because commands are target-based, "waiting for motion to finish" needs no
+## special machinery here: the joint/effector ease toward their targets during
+## advance(), and `is_done()` just checks whether they have arrived.
 
-signal command_executed(command: Command)
+signal command_started(command: Command)   # a command has just begun executing
+signal command_finished(command: Command)  # a command's motion has completed
 
 var _queue: Array[Command] = []
+var _current: Command = null
 
 
 func enqueue(command: Command) -> void:
 	_queue.append(command)
 
 
-func size() -> int:
+## Number of commands still waiting to start (excludes the running one).
+func pending() -> int:
 	return _queue.size()
 
 
-func is_empty() -> bool:
-	return _queue.is_empty()
+## True when nothing is running and nothing is waiting.
+func is_idle() -> bool:
+	return _current == null and _queue.is_empty()
 
 
 func clear() -> void:
 	_queue.clear()
+	_current = null
 
 
-## Execute and remove the next command. Returns false if the queue was empty.
-func execute_next() -> bool:
-	if _queue.is_empty():
-		return false
-	var command: Command = _queue.pop_front()
-	command.execute()
-	command_executed.emit(command)
-	return true
+## Drive the sequence one step. Call once per frame AFTER ArmModel.advance():
+## finish the current command if its motion is done, then start the next.
+func update() -> void:
+	if _current != null:
+		if _current.is_done():
+			var finished := _current
+			_current = null
+			command_finished.emit(finished)
+		else:
+			return  # still running; do not start the next command yet
 
-
-func execute_all() -> void:
-	while execute_next():
-		pass
+	if _current == null and not _queue.is_empty():
+		_current = _queue.pop_front()
+		_current.execute()
+		command_started.emit(_current)

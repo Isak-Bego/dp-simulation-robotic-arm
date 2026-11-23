@@ -6,7 +6,7 @@ extends RefCounted
 ## gripper, suction cup, ...). This is the domain-layer counterpart to the
 ## presentation-layer `EndEffector` node: it holds the tool's state and advances
 ## it over time, with no Node/scene dependency, so it can be unit-tested
-## headlessly - exactly like `JointModel` does for a joint.
+## headlessly - exactly like `RevoluteJoint` does for a joint.
 ##
 ## The matching view (e.g. `ParallelGripper`) owns one of these and only turns
 ## its state into visible geometry.

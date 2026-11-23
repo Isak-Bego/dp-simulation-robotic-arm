@@ -1,11 +1,13 @@
-class_name RobotTree
+class_name RobotScene
 extends RefCounted
 
-## Shared read-only helpers for walking the robot scene tree.
+## Composition helper: walks the robot scene and builds the authoritative domain
+## model from it, then binds each view to the model instance the arm now owns.
 ##
-## Both the control layer (RobotController) and the UI (JointAnglePanel) need to
-## discover the joints and the end effector in the scene. Keeping that traversal
-## in one place avoids two copies that can drift apart.
+## This is where the dependency is inverted. The scene is treated as a *blueprint*
+## (structure, geometry and per-joint configuration authored in the editor); the
+## domain `ArmModel` becomes the single source of truth, and the views are pure
+## renderers bound to it. After this runs, nothing in the scene "owns" state.
 
 static func collect_joints(root: Node) -> Array[RobotJoint]:
 	var joints: Array[RobotJoint] = []
@@ -34,14 +36,27 @@ static func find_end_effector(root: Node) -> EndEffector:
 	return null
 
 
-## Assemble a scene-free ArmModel from the views in the scene, referencing the
-## same model instances the views render. Each joint view's local position is
-## captured as that joint's segment offset so kinematics has the geometry.
+## Build the authoritative ArmModel from the scene blueprint. Each joint view's
+## editor configuration becomes a domain RevoluteJoint, its local position becomes
+## that joint's segment offset, and the view is bound to the created model.
 static func build_arm_model(root: Node) -> ArmModel:
 	var arm := ArmModel.new()
-	for joint_view in collect_joints(root):
-		arm.add_joint(joint_view.model(), joint_view.position)
+
+	for view in collect_joints(root):
+		var joint := RevoluteJoint.new()
+		joint.configure(
+			view.rotation_axis,
+			view.min_angle_deg,
+			view.max_angle_deg,
+			view.rotation_speed_deg,
+			view.initial_angle_deg)
+		arm.add_joint(joint, view.position)
+		view.bind(joint)
+
 	var effector_view := find_end_effector(root)
 	if effector_view != null:
-		arm.set_effector(effector_view.get_model(), effector_view.position)
+		var effector_model := effector_view.create_model()
+		arm.set_effector(effector_model, effector_view.position)
+		effector_view.bind(effector_model)
+
 	return arm
