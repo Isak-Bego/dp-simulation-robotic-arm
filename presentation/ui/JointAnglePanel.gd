@@ -1,0 +1,142 @@
+extends CanvasLayer
+
+## UI overlay that lists every RobotJoint in the scene, shows its current angle
+## live and lets you set each angle with a slider. It auto-discovers joints, so
+## any joint added later appears automatically.
+##
+## It is fully OBSERVER-driven: each row subscribes to its joint model's
+## `changed` signal and refreshes only when the model actually changes - there is
+## no per-frame polling. Slider edits are turned into RotateJointCommands and
+## submitted to the controller, so the UI is just another command producer.
+##
+## A drag produces ONE command, when the handle is released. Submitting on every
+## intermediate value would queue dozens of moves that then replay one by one.
+##
+## The controls take no keyboard focus: the arrow keys and Space already drive
+## the arm through the controller, and a focused slider or button would react to
+## the same key press a second time.
+
+# The controller this panel belongs to. Commands are handed to its submit().
+var _controller: Node = null
+
+
+func _ready() -> void:
+	# Wait one frame so the controller has built the ArmModel and bound every
+	# view to its model before we read angles/limits to build the sliders.
+	await get_tree().process_frame
+
+	_controller = RobotScene.find_controller(self)
+	if _controller == null:
+		return
+	var joints := RobotScene.collect_joints(_controller)
+	var effector := RobotScene.find_end_effector(_controller)
+	_build_ui(joints, effector)
+
+
+func _build_ui(joints: Array, effector: EndEffector) -> void:
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.0
+	panel.anchor_top = 0.0
+	panel.offset_left = 16.0
+	panel.offset_top = 16.0
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(panel)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_bottom", 10)
+	panel.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 8)
+	margin.add_child(vbox)
+
+	var title := Label.new()
+	title.text = "Joint Angles"
+	title.add_theme_font_size_override("font_size", 18)
+	vbox.add_child(title)
+
+	if joints.is_empty():
+		var empty := Label.new()
+		empty.text = "No RobotJoint nodes found."
+		vbox.add_child(empty)
+		return
+
+	for joint in joints:
+		_add_joint_row(vbox, joint)
+
+	# Extensibility: the effector contributes its own controls, so a new tool
+	# type brings its UI with it and this panel needs no change.
+	if effector != null:
+		effector.build_controls(vbox, _controller)
+
+
+func _add_joint_row(parent: VBoxContainer, joint: RobotJoint) -> void:
+	var row_box := VBoxContainer.new()
+	row_box.add_theme_constant_override("separation", 2)
+	parent.add_child(row_box)
+
+	# Header: joint name + current value.
+	var header := HBoxContainer.new()
+	row_box.add_child(header)
+
+	var name_label := Label.new()
+	name_label.text = String(joint.name)
+	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(name_label)
+
+	var value_label := Label.new()
+	value_label.text = "%.1f°" % joint.get_angle()
+	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value_label.custom_minimum_size = Vector2(60, 0)
+	header.add_child(value_label)
+
+	# Slider to set the angle. Its range comes from the MODEL, which holds the
+	# limits actually enforced (the view's exported values are only the request).
+	var model := joint.model()
+	var slider := HSlider.new()
+	slider.custom_minimum_size = Vector2(220, 0)
+	slider.step = 0.1
+	slider.min_value = model.min_angle_deg
+	slider.max_value = model.max_angle_deg
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.scrollable = false
+	slider.set_value_no_signal(model.get_angle())
+	row_box.add_child(slider)
+
+	# While the user drags, the handle and label show the angle being chosen and
+	# model updates must not fight them. `dragging` is a one-element array so the
+	# closures below share one mutable flag.
+	var dragging := [false]
+	slider.drag_started.connect(func() -> void: dragging[0] = true)
+
+	slider.value_changed.connect(func(new_value: float) -> void:
+		if dragging[0]:
+			value_label.text = "-> %.1f°" % new_value
+		else:
+			_controller.submit(RotateJointCommand.new(model, new_value))
+	)
+
+	# Releasing the handle commits the drag as a single command. The row then
+	# goes back to showing the joint's real angle as it moves to the target.
+	slider.drag_ended.connect(func(value_changed: bool) -> void:
+		dragging[0] = false
+		if value_changed:
+			_controller.submit(RotateJointCommand.new(model, slider.value))
+		_refresh_row(joint, value_label, slider, dragging)
+	)
+
+	# Observer: refresh this row whenever its joint model changes. Connected as
+	# a method of this panel (not a lambda) so Godot drops the connection when
+	# the panel is freed, even though the model lives on. Only nodes are bound,
+	# never the model itself, so the model's signal holds no reference back to it.
+	model.changed.connect(_refresh_row.bind(joint, value_label, slider, dragging))
+
+
+func _refresh_row(joint: RobotJoint, value_label: Label, slider: HSlider, dragging: Array) -> void:
+	if dragging[0]:
+		return
+	value_label.text = "%.1f°" % joint.get_angle()
+	slider.set_value_no_signal(joint.get_angle())

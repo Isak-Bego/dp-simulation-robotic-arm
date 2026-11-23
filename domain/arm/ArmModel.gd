@@ -1,0 +1,75 @@
+class_name ArmModel
+extends RefCounted
+
+## Scene-free, AUTHORITATIVE aggregate of the whole arm (domain layer).
+##
+## It owns the ordered joints (base -> tip) and the effector, and is the single
+## source of truth for the arm's state. The presentation views (`RobotJoint`,
+## `ParallelGripper`) do NOT own their models anymore: they bind to the model
+## instances held here and simply render whatever these say. Control-layer
+## commands mutate these same models. Because of that, the entire arm can be
+## assembled and simulated without any scene (see tests/arm/test_arm_integration).
+##
+## Each joint carries its own `segment_offset`, so there is a single cohesive
+## list instead of two index-aligned arrays that could drift apart.
+##
+## Observers subscribe to the individual joint/effector `changed` signals. The
+## arm deliberately has no aggregate signal: relaying the parts' signals through
+## lambdas would make the arm and its joints reference each other and never be
+## freed.
+
+var joints: Array[RevoluteJoint] = []
+var effector: EffectorModel
+
+## Offset of the tool tip from the last joint. It is a property of the arm's
+## geometry, independent of whether an effector model is attached, so it is set
+## on its own and `set_effector` never touches it.
+var tip_offset: Vector3 = Vector3.ZERO
+
+var _kinematics: Kinematics
+
+
+func add_joint(joint: RevoluteJoint, segment_offset: Vector3 = Vector3.ZERO) -> void:
+	joint.segment_offset = segment_offset
+	joints.append(joint)
+
+
+func set_effector(value: EffectorModel) -> void:
+	effector = value
+
+
+func set_kinematics(value: Kinematics) -> void:
+	_kinematics = value
+
+
+func joint_angles() -> Array[float]:
+	var angles: Array[float] = []
+	for joint in joints:
+		angles.append(joint.get_angle())
+	return angles
+
+
+## Position/orientation of the end effector, delegated to the current kinematics
+## strategy (forward kinematics today; another solver could be swapped in).
+func end_effector_transform() -> Transform3D:
+	assert(_kinematics != null, "ArmModel: no kinematics strategy set")
+	return _kinematics.forward(self)
+
+
+## Single domain step: ease every moving joint toward its target and advance the
+## effector. One call per frame drives the whole simulation; the views re-render
+## from the `changed` signals this produces.
+func advance(delta: float) -> void:
+	for joint in joints:
+		if joint.is_moving():
+			joint.advance(delta)
+	if effector != null and effector.is_moving():
+		effector.advance(delta)
+
+
+## True when nothing is still moving (all joints and the effector are at target).
+func is_settled() -> bool:
+	for joint in joints:
+		if joint.is_moving():
+			return false
+	return effector == null or not effector.is_moving()
