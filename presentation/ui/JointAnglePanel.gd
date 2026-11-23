@@ -8,10 +8,16 @@ extends CanvasLayer
 ## `changed` signal and refreshes only when the model actually changes - there is
 ## no per-frame polling. Slider edits are turned into RotateJointCommands and
 ## submitted to the controller, so the UI is just another command producer.
+##
+## A drag produces ONE command, when the handle is released. Submitting on every
+## intermediate value would queue dozens of moves that then replay one by one.
+##
+## The controls take no keyboard focus: the arrow keys and Space already drive
+## the arm through the controller, and a focused slider or button would react to
+## the same key press a second time.
 
-# Where UI-created commands are sent (the controller / scene root). Talked to via
-# a minimal submit() method so the UI takes no hard dependency on the controller.
-var _sink: Object = null
+# The controller this panel belongs to. Commands are handed to its submit().
+var _controller: Node = null
 
 
 func _ready() -> void:
@@ -19,9 +25,11 @@ func _ready() -> void:
 	# view to its model before we read angles/limits to build the sliders.
 	await get_tree().process_frame
 
-	_sink = get_tree().current_scene
-	var joints := RobotScene.collect_joints(get_tree().current_scene)
-	var effector := RobotScene.find_end_effector(get_tree().current_scene)
+	_controller = RobotScene.find_controller(self)
+	if _controller == null:
+		return
+	var joints := RobotScene.collect_joints(_controller)
+	var effector := RobotScene.find_end_effector(_controller)
 	_build_ui(joints, effector)
 
 
@@ -62,7 +70,7 @@ func _build_ui(joints: Array, effector: EndEffector) -> void:
 	# Extensibility: the effector contributes its own controls, so a new tool
 	# type brings its UI with it and this panel needs no change.
 	if effector != null:
-		effector.build_controls(vbox, _sink)
+		effector.build_controls(vbox, _controller)
 
 
 func _add_joint_row(parent: VBoxContainer, joint: RobotJoint) -> void:
@@ -85,33 +93,50 @@ func _add_joint_row(parent: VBoxContainer, joint: RobotJoint) -> void:
 	value_label.custom_minimum_size = Vector2(60, 0)
 	header.add_child(value_label)
 
-	# Slider to set the angle.
+	# Slider to set the angle. Its range comes from the MODEL, which holds the
+	# limits actually enforced (the view's exported values are only the request).
+	var model := joint.model()
 	var slider := HSlider.new()
 	slider.custom_minimum_size = Vector2(220, 0)
 	slider.step = 0.1
-	slider.min_value = joint.min_angle_deg
-	slider.max_value = joint.max_angle_deg
-	slider.set_value_no_signal(clampf(joint.get_angle(), slider.min_value, slider.max_value))
+	slider.min_value = model.min_angle_deg
+	slider.max_value = model.max_angle_deg
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.scrollable = false
+	slider.set_value_no_signal(model.get_angle())
 	row_box.add_child(slider)
 
-	# While the user drags, don't let model updates fight the handle position.
+	# While the user drags, the handle and label show the angle being chosen and
+	# model updates must not fight them. `dragging` is a one-element array so the
+	# closures below share one mutable flag.
 	var dragging := [false]
 	slider.drag_started.connect(func() -> void: dragging[0] = true)
-	slider.drag_ended.connect(func(_value_changed: bool) -> void: dragging[0] = false)
 
-	# Editing the slider produces a command (or, with no controller, a direct
-	# target set) - the UI never mutates the angle itself.
 	slider.value_changed.connect(func(new_value: float) -> void:
-		if _sink != null and _sink.has_method("submit"):
-			_sink.submit(RotateJointCommand.new(joint.model(), new_value))
+		if dragging[0]:
+			value_label.text = "-> %.1f°" % new_value
 		else:
-			joint.model().set_target(new_value)
+			_controller.submit(RotateJointCommand.new(model, new_value))
 	)
 
-	# Observer: refresh this row whenever its joint model changes.
-	joint.model().changed.connect(func() -> void:
-		var angle := joint.get_angle()
-		value_label.text = "%.1f°" % angle
-		if not dragging[0]:
-			slider.set_value_no_signal(clampf(angle, slider.min_value, slider.max_value))
+	# Releasing the handle commits the drag as a single command. The row then
+	# goes back to showing the joint's real angle as it moves to the target.
+	slider.drag_ended.connect(func(value_changed: bool) -> void:
+		dragging[0] = false
+		if value_changed:
+			_controller.submit(RotateJointCommand.new(model, slider.value))
+		_refresh_row(joint, value_label, slider, dragging)
 	)
+
+	# Observer: refresh this row whenever its joint model changes. Connected as
+	# a method of this panel (not a lambda) so Godot drops the connection when
+	# the panel is freed, even though the model lives on. Only nodes are bound,
+	# never the model itself, so the model's signal holds no reference back to it.
+	model.changed.connect(_refresh_row.bind(joint, value_label, slider, dragging))
+
+
+func _refresh_row(joint: RobotJoint, value_label: Label, slider: HSlider, dragging: Array) -> void:
+	if dragging[0]:
+		return
+	value_label.text = "%.1f°" % joint.get_angle()
+	slider.set_value_no_signal(joint.get_angle())

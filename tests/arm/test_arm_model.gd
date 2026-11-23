@@ -57,3 +57,32 @@ func test_end_effector_transform_uses_kinematics_strategy() -> void:
 	arm.set_kinematics(ForwardKinematics.new())
 	arm.tip_offset = Vector3(0, 2, 0)
 	assert_vector(arm.end_effector_transform().origin).is_equal_approx(Vector3(0, 2, 0), Vector3(0.0001, 0.0001, 0.0001))
+
+
+func test_set_effector_leaves_tip_offset_alone() -> void:
+	# The tip offset is arm geometry; attaching an effector must not reset it.
+	var arm := ArmModel.new()
+	arm.tip_offset = Vector3(0, 2, 0)
+	arm.set_effector(ParallelGripperModel.new())
+	assert_vector(arm.tip_offset).is_equal(Vector3(0, 2, 0))
+
+
+func test_arm_and_its_parts_are_freed_when_released() -> void:
+	# Regression: the arm used to relay its parts' signals through lambdas that
+	# captured the arm, so arm and joints referenced each other and leaked.
+	var arm := ArmModel.new()
+	var joint := _make_joint(Vector3(0, 0, 1), 0)
+	var gripper := ParallelGripperModel.new()
+	arm.add_joint(joint)
+	arm.set_effector(gripper)
+
+	var arm_ref: WeakRef = weakref(arm)
+	var joint_ref: WeakRef = weakref(joint)
+	var gripper_ref: WeakRef = weakref(gripper)
+	arm = null
+	joint = null
+	gripper = null
+
+	assert_object(arm_ref.get_ref()).is_null()
+	assert_object(joint_ref.get_ref()).is_null()
+	assert_object(gripper_ref.get_ref()).is_null()

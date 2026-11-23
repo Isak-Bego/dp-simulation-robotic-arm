@@ -36,8 +36,8 @@ func get_model() -> EffectorModel:
 
 
 ## Contribute the gripper's open/close button to the shared UI panel.
-func build_controls(parent: Container, sink: Object) -> void:
-	GuiGripper.add_to(parent, self, sink)
+func build_controls(parent: Container, controller: Node) -> void:
+	GuiGripper.add_to(parent, self, controller)
 
 
 func _apply_closure() -> void:

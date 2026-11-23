@@ -24,28 +24,51 @@ extends RefCounted
 ## sensors, the UI) can react instead of polling.
 signal changed
 
+const DEFAULT_SPEED_DEG := 120.0
+
+## Human-readable label used in command descriptions and the event log.
+var name: String = "joint"
+
 var rotation_axis: Vector3 = Vector3(0, 0, 1)
 var segment_offset: Vector3 = Vector3.ZERO  # offset from the previous joint (chain geometry)
 var min_angle_deg: float = -360.0
 var max_angle_deg: float = 360.0
-var rotation_speed_deg: float = 120.0
+var rotation_speed_deg: float = DEFAULT_SPEED_DEG
 var initial_angle_deg: float = 0.0
 
 var current_angle_deg: float = 0.0
 var target_angle_deg: float = 0.0
 
 
+## Apply a configuration. Invalid values are reported with push_error and
+## replaced by safe ones, so a mis-set Inspector field is loud but can never
+## leave a joint that is unable to reach its target (which would stall the
+## command queue forever).
 func configure(
 	axis: Vector3,
 	min_angle: float = -360.0,
 	max_angle: float = 360.0,
-	speed: float = 120.0,
+	speed: float = DEFAULT_SPEED_DEG,
 	initial_angle: float = 0.0
 ) -> void:
-	rotation_axis = axis.normalized()
+	if axis.is_zero_approx():
+		push_error("RevoluteJoint '%s': rotation axis must be non-zero; keeping %s." % [name, rotation_axis])
+	else:
+		rotation_axis = axis.normalized()
+
+	if min_angle > max_angle:
+		push_error("RevoluteJoint '%s': min angle %.1f is above max angle %.1f; swapping them." % [name, min_angle, max_angle])
+		var swapped := min_angle
+		min_angle = max_angle
+		max_angle = swapped
 	min_angle_deg = maxf(-360.0, min_angle)
 	max_angle_deg = minf(360.0, max_angle)
+
+	if speed <= 0.0:
+		push_error("RevoluteJoint '%s': speed must be positive (got %.1f); using %.1f." % [name, speed, DEFAULT_SPEED_DEG])
+		speed = DEFAULT_SPEED_DEG
 	rotation_speed_deg = speed
+
 	initial_angle_deg = initial_angle
 	set_angle(initial_angle)
 

@@ -1,8 +1,8 @@
 class_name SetGripperCommand
 extends Command
 
-## Open or close the effector. Sets the target closure and is done once the
-## effector has finished moving to it.
+## Open or close the effector. Sets the target and is done once the effector has
+## finished moving into the state THIS command asked for.
 
 var _effector: EffectorModel
 var _closed: bool
@@ -21,7 +21,11 @@ func execute() -> void:
 
 
 func is_done() -> bool:
-	return not _effector.is_moving()
+	return _effector.is_gripping() == _closed and not _effector.is_moving()
+
+
+func drives(model: Object) -> bool:
+	return model == _effector
 
 
 func describe() -> String:

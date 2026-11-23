@@ -8,12 +8,19 @@ extends EffectorModel
 ## `ParallelGripper` view; this model only knows the closure value, the target
 ## it is moving toward, and how fast it closes (closure units per second).
 
+const DEFAULT_CLOSING_SPEED := 1.5
+
 var closure: float = 0.0
 var target_closure: float = 0.0
-var closing_speed: float = 1.5
+var closing_speed: float = DEFAULT_CLOSING_SPEED
 
 
+## A non-positive speed would leave the gripper unable to reach its target and
+## stall the command queue, so it is reported and replaced by the default.
 func configure(speed: float) -> void:
+	if speed <= 0.0:
+		push_error("ParallelGripperModel: closing speed must be positive (got %.2f); using %.2f." % [speed, DEFAULT_CLOSING_SPEED])
+		speed = DEFAULT_CLOSING_SPEED
 	closing_speed = speed
 
 

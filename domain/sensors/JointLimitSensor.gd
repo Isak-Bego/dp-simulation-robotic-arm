@@ -21,6 +21,11 @@ func _init(joint: RevoluteJoint) -> void:
 	_evaluate()
 
 
+## The joint this sensor watches, so listeners can say which joint an event is about.
+func joint() -> RevoluteJoint:
+	return _joint
+
+
 func _evaluate() -> void:
 	var at_max := is_equal_approx(_joint.current_angle_deg, _joint.max_angle_deg)
 	var at_min := is_equal_approx(_joint.current_angle_deg, _joint.min_angle_deg)

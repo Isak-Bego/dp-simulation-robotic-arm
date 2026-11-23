@@ -46,3 +46,11 @@ func test_emits_limit_left_when_moving_off_limit() -> void:
 	joint.set_angle(0)   # leaves the limit
 
 	assert_int(left[0]).is_equal(1)
+
+
+func test_exposes_the_joint_it_watches() -> void:
+	var joint := _joint()
+	joint.name = "elbow"
+	var sensor := JointLimitSensor.new(joint)
+	assert_object(sensor.joint()).is_same(joint)
+	assert_str(sensor.joint().name).is_equal("elbow")

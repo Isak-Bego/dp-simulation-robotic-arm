@@ -79,3 +79,16 @@ func test_advance_does_not_emit_when_already_at_target() -> void:
 	model.changed.connect(func() -> void: count[0] += 1)
 	model.advance(1.0)
 	assert_int(count[0]).is_equal(0)
+
+
+func test_configure_replaces_non_positive_speed() -> void:
+	var model := ParallelGripperModel.new()
+	await assert_error(func() -> void: model.configure(0.0)) \
+		.is_push_error("ParallelGripperModel: closing speed must be positive (got 0.00); using 1.50.")
+	assert_float(model.closing_speed).is_equal(ParallelGripperModel.DEFAULT_CLOSING_SPEED)
+
+	# The point of the rule: the gripper can still finish closing.
+	model.grip()
+	model.advance(10.0)
+	assert_bool(model.is_moving()).is_false()
+	assert_float(model.closure).is_equal(1.0)

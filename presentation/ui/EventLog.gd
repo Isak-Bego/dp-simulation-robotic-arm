@@ -16,26 +16,44 @@ func _ready() -> void:
 	# Wait one frame so the controller has created the queue and the sensors.
 	await get_tree().process_frame
 	_build_ui()
-	_connect_sources(get_tree().current_scene)
-
-
-func _connect_sources(controller: Object) -> void:
+	var controller := RobotScene.find_controller(self)
 	if controller == null:
+		_log("(not connected: no controller)")
 		return
+	_connect_sources(controller)
 
-	if controller.has_method("queue"):
-		var command_queue: CommandQueue = controller.queue()
-		command_queue.command_started.connect(func(command: Command) -> void:
-			_log("> " + command.describe()))
-		command_queue.command_finished.connect(func(command: Command) -> void:
-			_log("  done: " + command.describe()))
 
-	if controller.has_method("sensors"):
-		for sensor in controller.sensors():
-			sensor.limit_reached.connect(func(at_max: bool) -> void:
-				_log("! joint at %s limit" % ("max" if at_max else "min")))
-			sensor.limit_left.connect(func() -> void:
-				_log("  joint left limit"))
+## Subscribe to the controller's queue and sensors. The handlers are methods of
+## this node (not lambdas), so Godot drops the connections when the log is freed
+## while the queue and sensors live on. Only the joint's NAME is bound to the
+## sensor handlers - binding the sensor itself would make it reference itself
+## through its own signal and never be freed.
+func _connect_sources(controller: Node) -> void:
+	var command_queue: CommandQueue = controller.queue()
+	command_queue.command_started.connect(_on_command_started)
+	command_queue.command_finished.connect(_on_command_finished)
+
+	var sensors: Array[JointLimitSensor] = controller.sensors()
+	for sensor in sensors:
+		var joint_name := sensor.joint().name
+		sensor.limit_reached.connect(_on_limit_reached.bind(joint_name))
+		sensor.limit_left.connect(_on_limit_left.bind(joint_name))
+
+
+func _on_command_started(command: Command) -> void:
+	_log("> " + command.describe())
+
+
+func _on_command_finished(command: Command) -> void:
+	_log("  done: " + command.describe())
+
+
+func _on_limit_reached(at_max: bool, joint_name: String) -> void:
+	_log("! %s at %s limit" % [joint_name, "max" if at_max else "min"])
+
+
+func _on_limit_left(joint_name: String) -> void:
+	_log("  %s left limit" % joint_name)
 
 
 func _log(text: String) -> void:

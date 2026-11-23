@@ -14,10 +14,18 @@ extends RefCounted
 @abstract func execute() -> void
 
 
-## True once the command's motion has completed. Instantaneous commands are done
-## the moment they execute; motion commands override this to track their target.
+## True once the command's own goal has been reached. Instantaneous commands are
+## done the moment they execute; motion commands override this and compare the
+## model against the goal THEY set, so "done" never means merely "stopped".
 func is_done() -> bool:
 	return true
+
+
+## Whether this command is driving the given domain model (a joint, the
+## effector). While a command is running, it owns the models it drives: the
+## controller uses this to keep manual jogging from overwriting its target.
+func drives(_model: Object) -> bool:
+	return false
 
 
 ## Human-readable description for logging / the event log.

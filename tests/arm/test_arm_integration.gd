@@ -26,7 +26,7 @@ func _build_arm() -> ArmModel:
 
 	var gripper := ParallelGripperModel.new()
 	gripper.configure(2.0)
-	arm.set_effector(gripper, Vector3.ZERO)
+	arm.set_effector(gripper)
 
 	arm.set_kinematics(ForwardKinematics.new())
 	return arm

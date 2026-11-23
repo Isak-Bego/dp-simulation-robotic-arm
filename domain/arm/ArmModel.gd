@@ -12,14 +12,19 @@ extends RefCounted
 ##
 ## Each joint carries its own `segment_offset`, so there is a single cohesive
 ## list instead of two index-aligned arrays that could drift apart.
-
-## Re-emitted whenever any owned joint or the effector changes. Lets observers
-## (e.g. the UI) subscribe once to the arm instead of to every part.
-signal changed
+##
+## Observers subscribe to the individual joint/effector `changed` signals. The
+## arm deliberately has no aggregate signal: relaying the parts' signals through
+## lambdas would make the arm and its joints reference each other and never be
+## freed.
 
 var joints: Array[RevoluteJoint] = []
 var effector: EffectorModel
-var tip_offset: Vector3 = Vector3.ZERO  # offset of the effector from the last joint
+
+## Offset of the tool tip from the last joint. It is a property of the arm's
+## geometry, independent of whether an effector model is attached, so it is set
+## on its own and `set_effector` never touches it.
+var tip_offset: Vector3 = Vector3.ZERO
 
 var _kinematics: Kinematics
 
@@ -27,15 +32,10 @@ var _kinematics: Kinematics
 func add_joint(joint: RevoluteJoint, segment_offset: Vector3 = Vector3.ZERO) -> void:
 	joint.segment_offset = segment_offset
 	joints.append(joint)
-	joint.changed.connect(func() -> void: changed.emit())
-	changed.emit()
 
 
-func set_effector(value: EffectorModel, offset: Vector3 = Vector3.ZERO) -> void:
+func set_effector(value: EffectorModel) -> void:
 	effector = value
-	tip_offset = offset
-	if effector != null:
-		effector.changed.connect(func() -> void: changed.emit())
 
 
 func set_kinematics(value: Kinematics) -> void:

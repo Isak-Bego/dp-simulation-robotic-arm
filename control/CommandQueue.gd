@@ -5,7 +5,8 @@ extends RefCounted
 ## control layer). This is time-sequenced: a command is started, then the queue
 ## waits until that command reports `is_done()` (its motion has finished) before
 ## starting the next one. The caller drives it by calling `update()` once per
-## frame, after advancing the domain (`ArmModel.advance`).
+## frame, BEFORE advancing the domain (`ArmModel.advance`), so a command started
+## this frame already moves this frame.
 ##
 ## Because commands are target-based, "waiting for motion to finish" needs no
 ## special machinery here: the joint/effector ease toward their targets during
@@ -32,13 +33,19 @@ func is_idle() -> bool:
 	return _current == null and _queue.is_empty()
 
 
+## True while the running command is driving the given domain model. Lets the
+## controller give a queued command priority over manual jogging on that model.
+func is_driving(model: Object) -> bool:
+	return _current != null and _current.drives(model)
+
+
 func clear() -> void:
 	_queue.clear()
 	_current = null
 
 
-## Drive the sequence one step. Call once per frame AFTER ArmModel.advance():
-## finish the current command if its motion is done, then start the next.
+## Drive the sequence one step. Call once per frame BEFORE ArmModel.advance():
+## finish the current command if its goal is reached, then start the next.
 func update() -> void:
 	if _current != null:
 		if _current.is_done():
