@@ -7,10 +7,10 @@ extends GdUnitTestSuite
 ## A controllable stand-in command, so sequencing can be tested without any real
 ## joint physics: we decide exactly when it reports "done".
 class StubCommand extends Command:
-	var executed := false
+	var was_started := false
 	var done := false
-	func execute() -> void:
-		executed = true
+	func start() -> void:
+		was_started = true
 	func is_done() -> bool:
 		return done
 	func describe() -> String:
@@ -26,7 +26,7 @@ func _joint() -> RevoluteJoint:
 func test_rotate_joint_command_sets_target_and_reaches_it() -> void:
 	var joint := _joint()
 	var command := RotateJointCommand.new(joint, 45)
-	command.execute()
+	command.start()
 	assert_bool(command.is_done()).is_false()  # target set, not yet moved
 	joint.advance(1.0)                          # 120 deg budget >> 45
 	assert_float(joint.get_angle()).is_equal(45.0)
@@ -35,7 +35,7 @@ func test_rotate_joint_command_sets_target_and_reaches_it() -> void:
 
 func test_rotate_joint_command_respects_joint_limits() -> void:
 	var joint := _joint()
-	RotateJointCommand.new(joint, 200).execute()  # target clamped by the joint to 90.
+	RotateJointCommand.new(joint, 200).start()  # target clamped by the joint to 90.
 	joint.advance(10.0)
 	assert_float(joint.get_angle()).is_equal(90.0)
 
@@ -43,7 +43,7 @@ func test_rotate_joint_command_respects_joint_limits() -> void:
 func test_rotate_joint_command_beyond_limit_is_done_at_the_limit() -> void:
 	var joint := _joint()
 	var command := RotateJointCommand.new(joint, 200)  # reachable goal is 90
-	command.execute()
+	command.start()
 	joint.advance(10.0)
 	assert_bool(command.is_done()).is_true()
 
@@ -53,7 +53,7 @@ func test_rotate_joint_command_is_not_done_when_joint_stops_elsewhere() -> void:
 	# reported finished even after something else had redirected the joint.
 	var joint := _joint()
 	var command := RotateJointCommand.new(joint, 45)
-	command.execute()
+	command.start()
 	joint.set_target(-30)  # something else redirects the joint...
 	joint.advance(10.0)    # ...and it comes to rest there
 	assert_bool(joint.is_moving()).is_false()
@@ -71,7 +71,7 @@ func test_set_gripper_command_is_done_only_in_the_requested_state() -> void:
 	gripper.configure(1.0)
 	var close := SetGripperCommand.new(gripper, true)
 	assert_bool(close.is_done()).is_false()  # not even started: gripper is open
-	close.execute()
+	close.start()
 	gripper.advance(0.5)
 	assert_bool(close.is_done()).is_false()  # half-way
 	gripper.advance(1.0)
@@ -119,10 +119,10 @@ func test_queue_is_driving_a_model_only_while_its_command_runs() -> void:
 func test_set_gripper_command_grips_and_releases() -> void:
 	var gripper := ParallelGripperModel.new()
 	gripper.configure(100.0)
-	SetGripperCommand.new(gripper, true).execute()
+	SetGripperCommand.new(gripper, true).start()
 	assert_float(gripper.target_closure).is_equal(1.0)
 	assert_bool(gripper.is_gripping()).is_true()
-	SetGripperCommand.new(gripper, false).execute()
+	SetGripperCommand.new(gripper, false).start()
 	assert_float(gripper.target_closure).is_equal(0.0)
 
 
@@ -141,16 +141,16 @@ func test_queue_runs_commands_in_order_one_at_a_time() -> void:
 	assert_int(queue.pending()).is_equal(2)
 
 	queue.update()  # starts the first command only
-	assert_bool(first.executed).is_true()
-	assert_bool(second.executed).is_false()
+	assert_bool(first.was_started).is_true()
+	assert_bool(second.was_started).is_false()
 	assert_int(queue.pending()).is_equal(1)
 
 	queue.update()  # first not done yet -> second must not start
-	assert_bool(second.executed).is_false()
+	assert_bool(second.was_started).is_false()
 
 	first.done = true
 	queue.update()  # first finishes and the second starts in the same step
-	assert_bool(second.executed).is_true()
+	assert_bool(second.was_started).is_true()
 	assert_int(finished.size()).is_equal(1)
 
 	second.done = true

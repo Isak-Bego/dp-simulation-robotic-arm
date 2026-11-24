@@ -2,12 +2,14 @@ extends CanvasLayer
 
 ## UI overlay that lists every RobotJoint in the scene, shows its current angle
 ## live and lets you set each angle with a slider. It auto-discovers joints, so
-## any joint added later appears automatically.
+## any joint added later appears automatically. Below the joints it shows where
+## the tool tip is, as computed by the arm's kinematics strategy.
 ##
-## It is fully OBSERVER-driven: each row subscribes to its joint model's
-## `changed` signal and refreshes only when the model actually changes - there is
-## no per-frame polling. Slider edits are turned into RotateJointCommands and
-## submitted to the controller, so the UI is just another command producer.
+## It is fully OBSERVER-driven: each row and the tip readout subscribe to the
+## joint models' `changed` signal and refresh only when a model actually changes
+## - there is no per-frame polling. Slider edits are turned into
+## RotateJointCommands and submitted to the controller, so the UI is just
+## another command producer.
 ##
 ## A drag produces ONE command, when the handle is released. Submitting on every
 ## intermediate value would queue dozens of moves that then replay one by one.
@@ -17,19 +19,20 @@ extends CanvasLayer
 ## the same key press a second time.
 
 # The controller this panel belongs to. Commands are handed to its submit().
-var _controller: Node = null
+var _controller: RobotController = null
 
 
 func _ready() -> void:
-	# Wait one frame so the controller has built the ArmModel and bound every
+	# Wait one frame so the robot scene has built the ArmModel and bound every
 	# view to its model before we read angles/limits to build the sliders.
 	await get_tree().process_frame
 
 	_controller = RobotScene.find_controller(self)
 	if _controller == null:
 		return
-	var joints := RobotScene.collect_joints(_controller)
-	var effector := RobotScene.find_end_effector(_controller)
+	# The views live in the robot scene this panel was saved in (its owner).
+	var joints := RobotScene.collect_joints(owner)
+	var effector := RobotScene.find_end_effector(owner)
 	_build_ui(joints, effector)
 
 
@@ -67,10 +70,28 @@ func _build_ui(joints: Array, effector: EndEffector) -> void:
 	for joint in joints:
 		_add_joint_row(vbox, joint)
 
+	_add_tip_readout(vbox, joints)
+
 	# Extensibility: the effector contributes its own controls, so a new tool
 	# type brings its UI with it and this panel needs no change.
 	if effector != null:
 		effector.build_controls(vbox, _controller)
+
+
+## Where the tool tip is, in the robot's own space. The panel does not compute
+## it: it asks the arm, which delegates to its kinematics strategy. The tip
+## moves whenever any joint does, so the readout observes all of them.
+func _add_tip_readout(parent: VBoxContainer, joints: Array) -> void:
+	var label := Label.new()
+	parent.add_child(label)
+	for joint: RobotJoint in joints:
+		joint.model().changed.connect(_refresh_tip.bind(label))
+	_refresh_tip(label)
+
+
+func _refresh_tip(label: Label) -> void:
+	var tip := _controller.arm().end_effector_transform().origin
+	label.text = "Tip position: (%.2f, %.2f, %.2f)" % [tip.x, tip.y, tip.z]
 
 
 func _add_joint_row(parent: VBoxContainer, joint: RobotJoint) -> void:

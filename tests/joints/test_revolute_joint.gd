@@ -48,19 +48,57 @@ func test_set_angle_resets_target_so_not_moving() -> void:
 	assert_bool(joint.is_moving()).is_false()
 
 
-func test_rotate_by_accumulates() -> void:
-	var joint := RevoluteJoint.new()
-	joint.configure(Vector3(0, 0, 1), -360, 360, 120, 0)
-	joint.rotate_by(30)
-	joint.rotate_by(30)
-	assert_float(joint.get_angle()).is_equal(60.0)
-
-
 func test_set_target_clamps_within_limits() -> void:
 	var joint := RevoluteJoint.new()
 	joint.configure(Vector3(0, 0, 1), -30, 30, 120, 0)
 	joint.set_target(100)
 	assert_float(joint.target_angle_deg).is_equal(30.0)
+
+
+func test_jog_moves_the_target_by_one_step_of_the_joints_speed() -> void:
+	var joint := RevoluteJoint.new()
+	joint.configure(Vector3(0, 0, 1), -360, 360, 90, 10)
+	joint.jog(1.0, 0.5)   # 90 deg/s * 0.5 s = 45 deg further
+	assert_float(joint.target_angle_deg).is_equal_approx(55.0, 0.0001)
+	joint.jog(-1.0, 1.0)  # and 90 deg back
+	assert_float(joint.target_angle_deg).is_equal_approx(-35.0, 0.0001)
+	assert_float(joint.get_angle()).is_equal(10.0)  # only advance() moves it
+
+
+func test_jog_keeps_the_joint_in_lockstep_and_stops_with_it() -> void:
+	# Jog then advance with the same delta, as one frame does: the joint is
+	# exactly at its target afterwards, so it stops the frame jogging stops.
+	var joint := RevoluteJoint.new()
+	joint.configure(Vector3(0, 0, 1), -360, 360, 90, 0)
+	for frame in 10:
+		joint.jog(1.0, 0.1)
+		joint.advance(0.1)
+	assert_float(joint.get_angle()).is_equal_approx(90.0, 0.0001)
+	assert_bool(joint.is_moving()).is_false()
+
+
+func test_jog_stops_at_the_limit() -> void:
+	var joint := RevoluteJoint.new()
+	joint.configure(Vector3(0, 0, 1), -30, 30, 90, 0)
+	joint.jog(1.0, 10.0)
+	assert_float(joint.target_angle_deg).is_equal(30.0)
+
+
+func test_is_at_compares_with_the_current_angle() -> void:
+	var joint := RevoluteJoint.new()
+	joint.configure(Vector3(0, 0, 1), -90, 90, 120, 0)
+	joint.set_target(45)
+	assert_bool(joint.is_at(45)).is_false()  # target set, not there yet
+	joint.advance(1.0)
+	assert_bool(joint.is_at(45)).is_true()
+	assert_bool(joint.is_at(44)).is_false()
+
+
+func test_is_at_treats_an_angle_beyond_a_limit_as_the_limit() -> void:
+	var joint := RevoluteJoint.new()
+	joint.configure(Vector3(0, 0, 1), -90, 90, 120, 90)
+	assert_bool(joint.is_at(200)).is_true()
+	assert_bool(joint.is_at(-200)).is_false()
 
 
 func test_advance_is_limited_by_speed() -> void:
@@ -106,6 +144,20 @@ func test_set_angle_emits_changed() -> void:
 	joint.changed.connect(func() -> void: count[0] += 1)
 	joint.set_angle(10)
 	assert_int(count[0]).is_equal(1)
+
+
+func test_set_target_emits_changed_only_when_the_target_changes() -> void:
+	var joint := RevoluteJoint.new()
+	joint.configure(Vector3(0, 0, 1), -90, 90, 120, 0)
+	var count := [0]
+	joint.changed.connect(func() -> void: count[0] += 1)
+	joint.set_target(45)
+	assert_int(count[0]).is_equal(1)
+	joint.set_target(45)   # same target again -> nothing changed
+	assert_int(count[0]).is_equal(1)
+	joint.set_target(500)  # clamped to 90
+	joint.set_target(900)  # clamped to 90 again -> nothing changed
+	assert_int(count[0]).is_equal(2)
 
 
 func test_local_transform_rotates_about_axis() -> void:

@@ -20,8 +20,9 @@ extends RefCounted
 ## keeps working unchanged. That is why this is a concrete `RevoluteJoint`
 ## rather than a misleadingly general "Joint".
 
-## Emitted whenever the joint's current angle changes, so observers (the view,
-## sensors, the UI) can react instead of polling.
+## Emitted whenever the joint's angle or its target changes, so observers (the
+## view, sensors, the UI) can react instead of polling. The effector models use
+## the same rule.
 signal changed
 
 const DEFAULT_SPEED_DEG := 120.0
@@ -76,19 +77,33 @@ func configure(
 ## Snap instantly to an absolute angle (also resets the target so the joint is
 ## not considered "moving"). Used for setup and for instantaneous changes.
 func set_angle(requested_angle_deg: float) -> void:
-	current_angle_deg = clampf(requested_angle_deg, min_angle_deg, max_angle_deg)
+	current_angle_deg = _clamp(requested_angle_deg)
 	target_angle_deg = current_angle_deg
 	changed.emit()
 
 
 ## Ask the joint to ease toward an absolute angle over time (see `advance`).
 func set_target(requested_angle_deg: float) -> void:
-	target_angle_deg = clampf(requested_angle_deg, min_angle_deg, max_angle_deg)
+	var clamped := _clamp(requested_angle_deg)
+	if is_equal_approx(clamped, target_angle_deg):
+		return
+	target_angle_deg = clamped
+	changed.emit()
 
 
-## Instantaneous relative nudge. Convenience used by setup/tests.
-func rotate_by(delta_angle_deg: float) -> void:
-	set_angle(current_angle_deg + delta_angle_deg)
+## Live jogging: push the target one step further in `direction` (-1..1), by as
+## much as the joint can travel in `delta` seconds. Called every frame while a
+## key is held, the joint keeps up in lockstep and stops when the key is
+## released.
+func jog(direction: float, delta: float) -> void:
+	set_target(target_angle_deg + direction * rotation_speed_deg * delta)
+
+
+## True when the joint sits at `angle_deg`, clamped to the limits exactly as a
+## target is. Asking for an angle beyond a limit is therefore answered at the
+## limit, which is as far as the joint can ever get.
+func is_at(angle_deg: float) -> bool:
+	return is_equal_approx(current_angle_deg, _clamp(angle_deg))
 
 
 ## Advance the current angle toward the target by at most speed * delta degrees.
@@ -118,3 +133,7 @@ func local_transform() -> Transform3D:
 	return Transform3D(
 		Basis(Quaternion(rotation_axis, deg_to_rad(current_angle_deg))),
 		Vector3.ZERO)
+
+
+func _clamp(angle_deg: float) -> float:
+	return clampf(angle_deg, min_angle_deg, max_angle_deg)

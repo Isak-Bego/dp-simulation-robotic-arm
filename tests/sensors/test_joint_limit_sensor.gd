@@ -3,54 +3,80 @@ extends GdUnitTestSuite
 ## Unit tests for the JointLimitSensor (Observer pattern, domain layer).
 ##
 ## The sensor is event-driven: it subscribes to the joint's `changed` signal in
-## its constructor, so simply moving the joint triggers it - no polling.
+## its constructor, so simply moving the joint triggers it - no polling. It
+## reports through the one signal every Sensor has, `triggered(message)`.
 
 
 func _joint() -> RevoluteJoint:
 	var joint := RevoluteJoint.new()
+	joint.name = "elbow"
 	joint.configure(Vector3(0, 0, 1), -90, 90, 120, 0)
 	return joint
 
 
-func test_emits_limit_reached_at_max() -> void:
+## Collect everything a sensor reports. Listens through the base type on
+## purpose: this is all a listener ever needs to know about a sensor.
+##
+## The caller must keep the sensor in a variable: a signal connection does not
+## keep a sensor alive, so one that nobody holds is freed at once.
+func _messages_of(sensor: Sensor) -> Array[String]:
+	var messages: Array[String] = []
+	sensor.triggered.connect(func(message: String) -> void: messages.append(message))
+	return messages
+
+
+func test_reports_reaching_the_max_limit() -> void:
 	var joint := _joint()
 	var sensor := JointLimitSensor.new(joint)
-	var events: Array = []
-	sensor.limit_reached.connect(func(at_max: bool) -> void: events.append(at_max))
+	var messages := _messages_of(sensor)
 
 	joint.set_angle(90)
 
-	assert_int(events.size()).is_equal(1)
-	assert_bool(events[0]).is_true()
+	assert_array(messages).is_equal(["elbow at max limit"])
 
 
-func test_does_not_re_emit_while_staying_at_limit() -> void:
+func test_reports_reaching_the_min_limit() -> void:
 	var joint := _joint()
 	var sensor := JointLimitSensor.new(joint)
-	var count := [0]
-	sensor.limit_reached.connect(func(_at_max: bool) -> void: count[0] += 1)
+	var messages := _messages_of(sensor)
+
+	joint.set_angle(-90)
+
+	assert_array(messages).is_equal(["elbow at min limit"])
+
+
+func test_does_not_report_again_while_staying_at_limit() -> void:
+	var joint := _joint()
+	var sensor := JointLimitSensor.new(joint)
+	var messages := _messages_of(sensor)
 
 	joint.set_angle(90)
 	joint.set_angle(90)  # still at the limit -> must not fire again.
 
-	assert_int(count[0]).is_equal(1)
+	assert_int(messages.size()).is_equal(1)
 
 
-func test_emits_limit_left_when_moving_off_limit() -> void:
+func test_reports_leaving_the_limit() -> void:
 	var joint := _joint()
 	var sensor := JointLimitSensor.new(joint)
-	var left := [0]
-	sensor.limit_left.connect(func() -> void: left[0] += 1)
+	var messages := _messages_of(sensor)
 
 	joint.set_angle(90)  # enters the limit
 	joint.set_angle(0)   # leaves the limit
 
-	assert_int(left[0]).is_equal(1)
+	assert_array(messages).is_equal(["elbow at max limit", "elbow left limit"])
 
 
-func test_exposes_the_joint_it_watches() -> void:
+func test_reports_a_limit_reached_by_easing_toward_a_target() -> void:
+	# The way it happens in the running app: a target is set and the joint
+	# arrives over several steps. Only the arrival is an event.
 	var joint := _joint()
-	joint.name = "elbow"
 	var sensor := JointLimitSensor.new(joint)
-	assert_object(sensor.joint()).is_same(joint)
-	assert_str(sensor.joint().name).is_equal("elbow")
+	var messages := _messages_of(sensor)
+
+	joint.set_target(500)  # clamped to 90
+	joint.advance(0.5)     # 60 deg: on the way
+	assert_array(messages).is_empty()
+	joint.advance(0.5)     # arrives at 90
+
+	assert_array(messages).is_equal(["elbow at max limit"])

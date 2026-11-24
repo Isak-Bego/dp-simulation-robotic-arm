@@ -1,88 +1,59 @@
-extends Node3D
+class_name RobotController
+extends RefCounted
 
-## Control layer + composition root.
+## Control layer: turns intent into changes on the ArmModel and runs the frame.
 ##
-## On ready it builds the AUTHORITATIVE ArmModel from the scene blueprint (via
-## RobotScene), binding every view to the model instance the arm now owns, and
-## creates one JointLimitSensor per joint. From then on it:
-##   * turns discrete actions (slider set-angle, gripper toggle) into Commands
-##     that run through the sequenced CommandQueue, and
-##   * does live keyboard "jogging" by setting joint targets directly, except on
-##     a joint the running command is driving (the queue has priority there).
-## Every frame it ticks the queue and then advances the domain once; the views
-## re-render from the models' `changed` signals.
-
-# Assigned in the scene. The yaw joint jogs left/right, the pitch joint up/down.
-@export var yaw_joint_path: NodePath
-@export var pitch_joint_path: NodePath
-
-@onready var _yaw_joint: RobotJoint = get_node_or_null(yaw_joint_path) as RobotJoint
-@onready var _pitch_joint: RobotJoint = get_node_or_null(pitch_joint_path) as RobotJoint
+## It is scene-free. It is handed a finished ArmModel and from then on:
+##   * accepts Commands (`submit`) and runs them through the sequenced
+##     CommandQueue,
+##   * applies live jogging (`jog`), except on a joint the running command is
+##     driving (the queue has priority there), and
+##   * steps the simulation once per frame (`update`).
+##
+## Whoever owns the frame loop and the input devices (the RobotScene, a test)
+## calls these; the controller itself knows nothing about nodes or keys.
 
 var _arm: ArmModel
-var _effector_model: EffectorModel
 var _queue: CommandQueue = CommandQueue.new()
-var _sensors: Array[JointLimitSensor] = []
 
 
-func _ready() -> void:
-	# Build the authoritative arm from the scene and bind the views to it.
-	_arm = RobotScene.build_arm_model(self)
-	_arm.set_kinematics(ForwardKinematics.new())
-	_effector_model = _arm.effector
-	if _effector_model == null:
-		push_warning("RobotController: no EndEffector found, gripper input is disabled.")
-
-	# Observer: one limit sensor per joint. Listeners (the event log) subscribe
-	# to these; the controller itself does not need to know who is listening.
-	for joint in _arm.joints:
-		_sensors.append(JointLimitSensor.new(joint))
+func _init(arm: ArmModel) -> void:
+	_arm = arm
 
 
-## Entry point the UI uses to hand a command to the queue.
+## Hand a command to the queue. Every discrete action comes in through here.
 func submit(command: Command) -> void:
 	_queue.enqueue(command)
 
 
-## The authoritative model, for reading (joint angles, end-effector transform).
+## The authoritative model, for reading (joints, sensors, end-effector transform).
 func arm() -> ArmModel:
 	return _arm
 
 
-## Exposed so presentation-layer observers (e.g. the event log) can subscribe.
+## Exposed so observers (e.g. the event log) can subscribe to its signals.
 func queue() -> CommandQueue:
 	return _queue
 
 
-func sensors() -> Array[JointLimitSensor]:
-	return _sensors
-
-
-func _process(delta: float) -> void:
-	_handle_input(delta)
-	_queue.update()       # start/finish queued commands (sets targets)
-	_arm.advance(delta)   # single domain step: ease everything toward its target
-
-
-func _handle_input(delta: float) -> void:
-	_jog(_yaw_joint, Input.get_axis("rotate_counter_clockwise", "rotate_clockwise"), delta)
-	_jog(_pitch_joint, Input.get_axis("rotate_down", "rotate_up"), delta)
-
-	# Discrete action: route the gripper toggle through the command queue.
-	if Input.is_action_just_pressed("toggle_gripper") and _effector_model != null:
-		submit(SetGripperCommand.new(_effector_model, not _effector_model.is_gripping()))
-
-
-## Live jogging: nudge the joint's target each frame. Because this runs before
-## advance(), the joint keeps up in lockstep and stops when the key is released.
+## Live jogging of one joint, called every frame while a key is held.
 ##
 ## A queued command has priority: while the running command is driving this
 ## joint, jogging it is ignored, so the command always reaches the angle it was
 ## asked for. Jogging resumes the moment that command finishes.
-func _jog(view: RobotJoint, direction: float, delta: float) -> void:
-	if view == null or is_zero_approx(direction):
+func jog(joint: RevoluteJoint, direction: float, delta: float) -> void:
+	if is_zero_approx(direction) or _queue.is_driving(joint):
 		return
-	var joint := view.model()
-	if _queue.is_driving(joint):
-		return
-	joint.set_target(joint.target_angle_deg + direction * joint.rotation_speed_deg * delta)
+	joint.jog(direction, delta)
+
+
+## Discrete action: flip the gripper through the command queue.
+func toggle_gripper() -> void:
+	if _arm.effector != null:
+		submit(SetGripperCommand.new(_arm.effector, not _arm.effector.is_gripping()))
+
+
+## One frame. Call after this frame's input has been applied.
+func update(delta: float) -> void:
+	_queue.update()       # finish/start queued commands (sets targets)
+	_arm.advance(delta)   # single domain step: ease everything toward its target

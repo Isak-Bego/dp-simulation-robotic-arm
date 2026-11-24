@@ -26,7 +26,10 @@ func configure(speed: float) -> void:
 
 ## Partial closing (for example to hold a smaller object) goes through here.
 func set_target_closure(value: float) -> void:
-	target_closure = clampf(value, 0.0, 1.0)
+	var clamped := clampf(value, 0.0, 1.0)
+	if is_equal_approx(clamped, target_closure):
+		return
+	target_closure = clamped
 	changed.emit()
 
 

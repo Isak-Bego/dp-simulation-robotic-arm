@@ -23,6 +23,21 @@ func test_add_joint_stores_segment_offset_on_joint() -> void:
 	assert_vector(arm.joints[0].segment_offset).is_equal(Vector3(0, 1, 0))
 
 
+func test_add_joint_gives_the_joint_a_limit_sensor() -> void:
+	var arm := ArmModel.new()
+	var shoulder := _make_joint(Vector3(0, 0, 1), 0)
+	shoulder.name = "shoulder"
+	arm.add_joint(shoulder)
+	arm.add_joint(_make_joint(Vector3(0, 0, 1), 0))
+	assert_int(arm.sensors.size()).is_equal(2)
+
+	var messages: Array[String] = []
+	arm.sensors[0].triggered.connect(func(message: String) -> void: messages.append(message))
+	shoulder.set_target(360)
+	arm.advance(10.0)
+	assert_array(messages).is_equal(["shoulder at max limit"])
+
+
 func test_advance_ticks_moving_joint() -> void:
 	var arm := ArmModel.new()
 	var joint := _make_joint(Vector3(0, 0, 1), 0)

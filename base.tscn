@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://dmmj0c3ktg85g"]
 
-[ext_resource type="Script" uid="uid://dobfxbm2vynsv" path="res://control/RobotController.gd" id="1_3vi8l"]
+[ext_resource type="Script" uid="uid://dl2et4vrjidwc" path="res://presentation/RobotScene.gd" id="1_3vi8l"]
 [ext_resource type="PackedScene" uid="uid://dxw24rtws6i0j" path="res://presentation/joints/base_joint.tscn" id="2_8rhti"]
 [ext_resource type="PackedScene" uid="uid://cpfh4tbksnrqx" path="res://presentation/joints/arm_joint.tscn" id="3_8rhti"]
 [ext_resource type="PackedScene" uid="uid://d1sqlii4xop5i" path="res://presentation/effectors/parallel_gripper/parallel_gripper.tscn" id="4_21bcp"]

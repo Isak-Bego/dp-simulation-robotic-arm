@@ -19,13 +19,13 @@ emitting signals.
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│ PRESENTATION  (Godot scenes & nodes — views only)            │
+│ PRESENTATION  (Godot scenes & nodes — views and input)       │
+│   RobotScene (scene root: builds the arm, reads the keys)    │
 │   RobotJoint · ParallelGripper · JointAnglePanel · EventLog  │
-│   RobotScene (composition helper)                            │
 └───────────────┬─────────────────────────────────────────────┘
 				│ builds / submits commands / observes signals
 ┌───────────────▼─────────────────────────────────────────────┐
-│ CONTROL  (turns intent into commands, runs them)            │
+│ CONTROL  (scene-free: turns intent into commands, runs them) │
 │   RobotController · CommandQueue                             │
 └───────────────┬─────────────────────────────────────────────┘
 				│ mutates / advances
@@ -39,14 +39,16 @@ emitting signals.
 ### The single source of truth
 
 The **`ArmModel`** (domain) owns the authoritative state of the arm: its ordered
-joints and the effector. The presentation nodes own **no state** — at startup
-`RobotScene.build_arm_model()` reads each view's editor configuration, creates the
-domain models, hands them to the `ArmModel`, and then **binds** each view to its
-model. From then on a view is a pure renderer that reacts to its model's
-`changed` signal. The scene is a *blueprint*; the domain is the truth.
+joints, the effector, and one limit sensor per joint. The presentation nodes own
+**no state** — at startup `RobotScene` (the script on the scene's root node)
+reads each view's editor configuration, creates the domain models, hands them to
+the `ArmModel`, **binds** each view to its model, and gives the finished arm to a
+`RobotController`. From then on a view is a pure renderer that reacts to its
+model's `changed` signal. The scene is a *blueprint*; the domain is the truth.
 
-This is what makes the whole arm testable with no scene at all
-(see `tests/arm/test_arm_integration.gd`).
+Neither the domain nor the controller knows about nodes, so the whole arm *and*
+its controller are testable with no scene at all (see
+`tests/arm/test_arm_integration.gd` and `tests/control/test_robot_controller.gd`).
 
 The domain models the arm as **one serial chain** whose links are pure offsets.
 `RobotScene` therefore checks, while building, that every joint node is a direct
@@ -59,14 +61,17 @@ the gripper node's actual position, before and after a move.
 
 ## How a frame runs
 
-`RobotController._process(delta)` does exactly three things, in order:
+`RobotScene._process(delta)` reads the keyboard and tells the controller what
+the user wants; the controller does the rest. In order:
 
-1. **`_handle_input(delta)`** — live keyboard "jogging" sets joint *targets*
-   directly; the gripper toggle is turned into a command and submitted.
-2. **`_queue.update()`** — the sequenced command queue finishes the current
-   command once it has reached its goal, then starts the next one.
-3. **`_arm.advance(delta)`** — a single domain step eases every moving joint and
-   the effector toward their targets.
+1. **Input** — a held arrow key calls `controller.jog(joint, direction, delta)`,
+   which moves that joint's *target* (`RevoluteJoint.jog`). Space calls
+   `controller.toggle_gripper()`, which submits a command.
+2. **`controller.update(delta)`**, which does two things:
+   - `queue.update()` — the sequenced command queue finishes the current
+     command once it has reached its goal, then starts the next one.
+   - `arm.advance(delta)` — a single domain step eases every moving joint and
+     the effector toward their targets. This is the only place anything moves.
 
 Any change a joint/effector model makes emits `changed`, and the bound views
 re-render. Nothing polls anything every frame.
@@ -87,10 +92,11 @@ throughout.
 
 ### Command (control layer) — `CommandQueue`, `Command` and subclasses
 Every discrete action is a `Command` object (`RotateJointCommand`,
-`SetGripperCommand`). Commands are **target-based**: `execute()` only sets a goal
-and returns; the motion plays out over subsequent frames. A command reports
-`is_done()` once **its own** goal is reached — the joint sitting at the angle
-this command asked for — not merely once the joint has stopped.
+`SetGripperCommand`). Commands are **target-based**: `start()` only sets a goal
+and returns; the motion plays out over subsequent frames, in `arm.advance()`. A
+command reports `is_done()` once **its own** goal is reached — the joint sitting
+at the angle this command asked for (`RevoluteJoint.is_at`) — not merely once the
+joint has stopped.
 
 `CommandQueue` is therefore **properly sequenced**: it runs one command at a
 time and only starts the next once the current one has reached its goal. The UI,
@@ -108,11 +114,16 @@ instead, so a mis-set Inspector field is loud but cannot stall the queue.
 
 ### Observer (push-based signals everywhere)
 State objects emit signals instead of being polled:
-- `RevoluteJoint` / `ParallelGripperModel` emit `changed` → the views re-render.
-- `JointLimitSensor` subscribes to a joint's `changed` signal and re-emits
-  higher-level `limit_reached` / `limit_left` events.
-- `EventLog` and `JointAnglePanel` subscribe to those signals (and the queue's
-  `command_started` / `command_finished`). There is **no per-frame polling**.
+- `RevoluteJoint` / `ParallelGripperModel` emit `changed` whenever their value
+  or their target changes → the views re-render.
+- Every `Sensor` reports through one signal, `triggered(message)`.
+  `JointLimitSensor` subscribes to a joint's `changed` signal and triggers when
+  the joint reaches or leaves a limit.
+- `EventLog` subscribes to every sensor of the arm through that one signal (and
+  to the queue's `command_started` / `command_finished`), so a new kind of
+  sensor shows up in the log with no change to it.
+- `JointAnglePanel` subscribes to the joints' `changed`. There is **no per-frame
+  polling**.
 - The gripper button observes the gripper model too, so it follows a toggle
   made with the Space key.
 
@@ -120,16 +131,19 @@ Observers subscribe to the individual joint and effector models. `ArmModel` has
 no aggregate signal of its own: relaying its parts' signals would make the arm
 and its joints reference each other, and they would never be freed.
 
-The UI panels find their controller through their scene `owner` (the root of
-`base.tscn`), not through the tree's current scene, so they keep working when
-the robot is instanced inside a larger scene. If the owner is not a controller
-they report an error instead of quietly bypassing the queue.
+The UI panels find their controller through their scene `owner` (the
+`RobotScene` at the root of `base.tscn`), not through the tree's current scene,
+so they keep working when the robot is instanced inside a larger scene. If the
+owner is not a `RobotScene` they report an error instead of quietly bypassing
+the queue.
 
 ### Strategy (domain layer) — `Kinematics`
 `Kinematics` is an abstract strategy for computing the arm's geometry;
 `ForwardKinematics` is the concrete implementation. `ArmModel` delegates
 `end_effector_transform()` to whichever strategy is installed, so a different
-solver could be swapped in without touching the arm or the views.
+solver could be swapped in without touching the arm or the views. The **Tip
+position** line in the Joint Angles panel is that result, refreshed whenever a
+joint changes.
 
 ### A note on joints and extensibility
 `RevoluteJoint` is deliberately concrete (not a misleadingly general "Joint").
@@ -148,6 +162,7 @@ keeps working unchanged.
 | **↑/↓ arrows** | Jog the pitch joint |
 | **Space** | Toggle the gripper open/closed |
 | **Joint Angles panel** (top-left) | Drag a slider and release to send a joint to an absolute angle |
+| **Tip position** (in the panel) | Where the tool tip is, in the robot's own space, from the kinematics |
 | **Gripper button** (in the panel) | Toggle the gripper; also reflects a toggle made with Space |
 | **Event Log** (top-right) | Live feed of commands and sensor events, naming the joint involved |
 
@@ -167,11 +182,13 @@ The layering is designed so new types need minimal, localized changes:
   `EndEffector` (the view). Implement `create_model()` / `bind()` and, if it has
   controls, override `build_controls()` — the UI panel picks them up
   automatically, no edits required.
-- **New sensor** — subclass `Sensor` and connect to the model signal you care
-  about in the constructor; add a listener (e.g. in `EventLog`).
-- **New command** — subclass `Command`. If it takes time, override `is_done()`
-  to compare the model with the goal the command set, and override `drives()`
-  to name the model it moves so jogging cannot interfere with it.
+- **New sensor** — subclass `Sensor`, connect to the model signal you care
+  about in the constructor and emit `triggered(message)`. Add it to the arm's
+  `sensors`; the event log picks it up with no edits.
+- **New command** — subclass `Command` and implement `start()`. If it takes
+  time, override `is_done()` to compare the model with the goal the command
+  set, and override `drives()` to name the model it moves so jogging cannot
+  interfere with it.
 
 ---
 
@@ -194,14 +211,15 @@ Test suites:
 
 | Suite | What it covers |
 | --- | --- |
-| `tests/joints/test_revolute_joint.gd` | Limits, clamping, target-based motion, signals, configuration validation |
+| `tests/joints/test_revolute_joint.gd` | Limits, clamping, target-based motion, jogging, signals, configuration validation |
 | `tests/kinematics/test_forward_kinematics.gd` | Forward-kinematics composition |
-| `tests/arm/test_arm_model.gd` | The `ArmModel` aggregate, `advance()`, and that the arm is freed when released |
+| `tests/arm/test_arm_model.gd` | The `ArmModel` aggregate, its sensors, `advance()`, and that the arm is freed when released |
 | `tests/commands/test_command_queue.gd` | Commands done only at their own goal, `drives()`, sequenced queue ordering |
-| `tests/sensors/test_joint_limit_sensor.gd` | Event-driven limit detection |
+| `tests/sensors/test_joint_limit_sensor.gd` | Event-driven limit detection, reported through `Sensor.triggered` |
+| `tests/control/test_robot_controller.gd` | **The controller, no scene**: submit, jogging, command priority over jogging, gripper toggle |
 | `tests/effectors/test_parallel_gripper_model.gd` | Gripper closure behaviour, speed validation |
-| `tests/arm/test_arm_integration.gd` | **Full arm + queue end-to-end, no scene** |
-| `tests/scene/test_robot_scene.gd` | **The real scene**: view binding, kinematics vs. drawn pose, slider drag → one command, command priority over jogging, gripper button, event log, nested placement, layout checks |
+| `tests/arm/test_arm_integration.gd` | **Full arm + controller end-to-end, no scene** |
+| `tests/scene/test_robot_scene.gd` | **The real scene**: view binding, kinematics vs. drawn pose, tip readout, slider drag → one command, command priority over jogging, gripper button, event log, nested placement, layout checks |
 
 The validation and layout tests deliberately trigger the errors they check for,
 so `ERROR:` lines for those messages in the test output are expected.
@@ -218,13 +236,13 @@ domain/            # scene-free, authoritative state + rules (the core)
   commands/        Command.gd, RotateJointCommand.gd, SetGripperCommand.gd
   sensors/         Sensor.gd, JointLimitSensor.gd           (Observer)
   effectors/       EffectorModel.gd, ParallelGripperModel.gd
-control/           # intent -> commands -> execution
+control/           # scene-free: intent -> commands -> one step per frame
   RobotController.gd, CommandQueue.gd
-presentation/      # Godot views; own no state, just render
-  RobotScene.gd
+presentation/      # Godot nodes; own no state, just render and read input
+  RobotScene.gd    # script on the root of base.tscn: builds the arm, reads keys
   joints/          RobotJoint.gd + joint scenes
   effectors/       EndEffector.gd, ParallelGripper.gd + scene
-  ui/              JointAnglePanel.gd, EventLog.gd, GuiGripper.gd
+  ui/              JointAnglePanel.gd, EventLog.gd
 tests/             # GdUnit4 suites (headless); tests/scene/ loads base.tscn
 base.tscn          # main scene (the arm, camera, light, UI)
 main.tscn          # ground plane (not used by base.tscn yet)

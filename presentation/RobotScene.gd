@@ -1,13 +1,56 @@
 class_name RobotScene
-extends RefCounted
+extends Node3D
 
-## Composition helper: walks the robot scene and builds the authoritative domain
-## model from it, then binds each view to the model instance the arm now owns.
+## Root of the robot scene (presentation layer) and the composition root.
 ##
-## This is where the dependency is inverted. The scene is treated as a *blueprint*
-## (structure, geometry and per-joint configuration authored in the editor); the
-## domain `ArmModel` becomes the single source of truth, and the views are pure
-## renderers bound to it. After this runs, nothing in the scene "owns" state.
+## On ready it builds the AUTHORITATIVE ArmModel from the scene, binds every
+## view to the model instance the arm now owns, and hands the arm to a
+## RobotController. From then on it only does what needs a scene: each frame it
+## reads the keyboard, passes that intent to the controller and lets the
+## controller step the simulation. The views re-render from the models'
+## `changed` signals.
+##
+## This is where the dependency is inverted. The scene is treated as a
+## *blueprint* (structure, geometry and per-joint configuration authored in the
+## editor); the domain `ArmModel` becomes the single source of truth, and the
+## views are pure renderers bound to it. After `_ready` runs, nothing in the
+## scene "owns" state.
+
+# Assigned in the scene. The yaw joint jogs left/right, the pitch joint up/down.
+@export var yaw_joint_path: NodePath
+@export var pitch_joint_path: NodePath
+
+@onready var _yaw_joint: RobotJoint = get_node_or_null(yaw_joint_path) as RobotJoint
+@onready var _pitch_joint: RobotJoint = get_node_or_null(pitch_joint_path) as RobotJoint
+
+var _controller: RobotController
+
+
+func _ready() -> void:
+	var arm := build_arm_model(self)
+	arm.set_kinematics(ForwardKinematics.new())
+	if arm.effector == null:
+		push_warning("RobotScene: no EndEffector found, gripper input is disabled.")
+	_controller = RobotController.new(arm)
+
+
+## The controller of this robot. The UI hands its commands to it.
+func controller() -> RobotController:
+	return _controller
+
+
+func _process(delta: float) -> void:
+	_jog(_yaw_joint, Input.get_axis("rotate_counter_clockwise", "rotate_clockwise"), delta)
+	_jog(_pitch_joint, Input.get_axis("rotate_down", "rotate_up"), delta)
+	if Input.is_action_just_pressed("toggle_gripper"):
+		_controller.toggle_gripper()
+	_controller.update(delta)
+
+
+func _jog(view: RobotJoint, direction: float, delta: float) -> void:
+	if view != null:
+		_controller.jog(view.model(), direction, delta)
+
 
 static func collect_joints(root: Node) -> Array[RobotJoint]:
 	var joints: Array[RobotJoint] = []
@@ -74,23 +117,22 @@ static func build_arm_model(root: Node) -> ArmModel:
 	return arm
 
 
-## The controller a UI node belongs to: the root of the scene file the node was
-## saved in (its `owner`). Unlike `get_tree().current_scene`, this stays correct
-## when the robot scene is instanced inside a larger scene.
+## The controller a UI node belongs to: that of the RobotScene the node was
+## saved in (its `owner`, the root of that scene file). Unlike
+## `get_tree().current_scene`, this stays correct when the robot scene is
+## instanced inside a larger scene.
 ##
-## The UI talks to the controller through three methods only (duck-typed, so the
-## presentation layer does not depend on the controller's type). If they are
-## missing, that is a wiring mistake and is reported rather than worked around.
-static func find_controller(ui_node: Node) -> Node:
-	var controller := ui_node.owner
-	if controller == null:
+## A UI node that is not part of a robot scene is a wiring mistake and is
+## reported rather than worked around.
+static func find_controller(ui_node: Node) -> RobotController:
+	if ui_node.owner == null:
 		push_error("RobotScene: '%s' has no owner, so it cannot find its controller." % ui_node.name)
 		return null
-	for method: String in ["submit", "queue", "sensors"]:
-		if not controller.has_method(method):
-			push_error("RobotScene: '%s' (owner of '%s') has no %s() method; it is not a robot controller." % [controller.name, ui_node.name, method])
-			return null
-	return controller
+	var robot := ui_node.owner as RobotScene
+	if robot == null:
+		push_error("RobotScene: '%s' (owner of '%s') is not a RobotScene, so it has no controller." % [ui_node.owner.name, ui_node.name])
+		return null
+	return robot.controller()
 
 
 static func _check_link(view: Node3D, expected_parent: Node) -> void:

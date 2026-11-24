@@ -1,10 +1,11 @@
 extends CanvasLayer
 
 ## Presentation-layer event log. It OBSERVES domain and control events and prints
-## them, demonstrating the push model end-to-end: it subscribes to each joint's
-## JointLimitSensor (Observer) and to the CommandQueue's start/finish signals,
-## and never polls anything. New sensors or command types show up here with no
-## change to this script, as long as they describe themselves.
+## them, demonstrating the push model end-to-end: it subscribes to every Sensor
+## of the arm (Observer) and to the CommandQueue's start/finish signals, and
+## never polls anything. New sensors or command types show up here with no
+## change to this script: a sensor reports through `Sensor.triggered`, a command
+## through `Command.describe()`.
 
 const MAX_LINES := 8
 
@@ -13,7 +14,7 @@ var _label: Label
 
 
 func _ready() -> void:
-	# Wait one frame so the controller has created the queue and the sensors.
+	# Wait one frame so the robot scene has built the arm and its controller.
 	await get_tree().process_frame
 	_build_ui()
 	var controller := RobotScene.find_controller(self)
@@ -23,21 +24,14 @@ func _ready() -> void:
 	_connect_sources(controller)
 
 
-## Subscribe to the controller's queue and sensors. The handlers are methods of
-## this node (not lambdas), so Godot drops the connections when the log is freed
-## while the queue and sensors live on. Only the joint's NAME is bound to the
-## sensor handlers - binding the sensor itself would make it reference itself
-## through its own signal and never be freed.
-func _connect_sources(controller: Node) -> void:
-	var command_queue: CommandQueue = controller.queue()
-	command_queue.command_started.connect(_on_command_started)
-	command_queue.command_finished.connect(_on_command_finished)
-
-	var sensors: Array[JointLimitSensor] = controller.sensors()
-	for sensor in sensors:
-		var joint_name := sensor.joint().name
-		sensor.limit_reached.connect(_on_limit_reached.bind(joint_name))
-		sensor.limit_left.connect(_on_limit_left.bind(joint_name))
+## Subscribe to the controller's queue and the arm's sensors. The handlers are
+## methods of this node (not lambdas), so Godot drops the connections when the
+## log is freed while the queue and sensors live on.
+func _connect_sources(controller: RobotController) -> void:
+	controller.queue().command_started.connect(_on_command_started)
+	controller.queue().command_finished.connect(_on_command_finished)
+	for sensor in controller.arm().sensors:
+		sensor.triggered.connect(_on_sensor_triggered)
 
 
 func _on_command_started(command: Command) -> void:
@@ -48,12 +42,8 @@ func _on_command_finished(command: Command) -> void:
 	_log("  done: " + command.describe())
 
 
-func _on_limit_reached(at_max: bool, joint_name: String) -> void:
-	_log("! %s at %s limit" % [joint_name, "max" if at_max else "min"])
-
-
-func _on_limit_left(joint_name: String) -> void:
-	_log("  %s left limit" % joint_name)
+func _on_sensor_triggered(message: String) -> void:
+	_log("! " + message)
 
 
 func _log(text: String) -> void:

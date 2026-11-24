@@ -12,7 +12,7 @@ extends RefCounted
 ## special machinery here: the joint/effector ease toward their targets during
 ## advance(), and `is_done()` just checks whether they have arrived.
 
-signal command_started(command: Command)   # a command has just begun executing
+signal command_started(command: Command)   # a command has just been started
 signal command_finished(command: Command)  # a command's motion has completed
 
 var _queue: Array[Command] = []
@@ -39,11 +39,6 @@ func is_driving(model: Object) -> bool:
 	return _current != null and _current.drives(model)
 
 
-func clear() -> void:
-	_queue.clear()
-	_current = null
-
-
 ## Drive the sequence one step. Call once per frame BEFORE ArmModel.advance():
 ## finish the current command if its goal is reached, then start the next.
 func update() -> void:
@@ -57,5 +52,5 @@ func update() -> void:
 
 	if _current == null and not _queue.is_empty():
 		_current = _queue.pop_front()
-		_current.execute()
+		_current.start()
 		command_started.emit(_current)

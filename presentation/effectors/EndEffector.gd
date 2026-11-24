@@ -30,5 +30,5 @@ func is_gripping() -> bool:
 
 ## A tool contributes its own controls to a GUI container. Default: nothing.
 ## `controller` is where the controls hand their commands (its submit() method).
-func build_controls(_parent: Container, _controller: Node) -> void:
+func build_controls(_parent: Container, _controller: RobotController) -> void:
 	pass

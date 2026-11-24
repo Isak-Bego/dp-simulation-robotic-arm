@@ -3,8 +3,8 @@ extends Node3D
 
 ## Presentation-layer view for a single revolute joint.
 ##
-## It no longer owns any state. The composition root (RobotController, via
-## RobotScene) creates the authoritative `RevoluteJoint` domain model and calls
+## It owns no state. The composition root (RobotScene) creates the
+## authoritative `RevoluteJoint` domain model and calls
 ## `bind()` on this view. From then on the view only OBSERVES the model's
 ## `changed` signal and re-renders - it never decides the angle itself.
 ##

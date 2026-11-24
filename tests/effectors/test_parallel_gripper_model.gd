@@ -72,6 +72,16 @@ func test_set_target_closure_emits_changed() -> void:
 	assert_int(count[0]).is_equal(1)
 
 
+func test_setting_the_same_target_again_does_not_emit_changed() -> void:
+	var model := ParallelGripperModel.new()
+	model.grip()
+	var count := [0]
+	model.changed.connect(func() -> void: count[0] += 1)
+	model.grip()                   # already told to grip
+	model.set_target_closure(5.0)  # clamped to 1.0, the target it already has
+	assert_int(count[0]).is_equal(0)
+
+
 func test_advance_does_not_emit_when_already_at_target() -> void:
 	var model := ParallelGripperModel.new()
 	model.configure(1.0)  # target defaults to 0.0, closure is 0.0 -> at target

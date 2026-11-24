@@ -36,8 +36,39 @@ func get_model() -> EffectorModel:
 
 
 ## Contribute the gripper's open/close button to the shared UI panel.
-func build_controls(parent: Container, controller: Node) -> void:
-	GuiGripper.add_to(parent, self, controller)
+##
+## Pressing it submits a SetGripperCommand to the controller, so it flows through
+## the same sequenced CommandQueue as every other action. The button's state is
+## not its own: it OBSERVES the model, so it also follows a toggle that came
+## from somewhere else (the Space key, a scripted command).
+func build_controls(parent: Container, controller: RobotController) -> void:
+	var button := Button.new()
+	button.toggle_mode = true
+	# No keyboard focus: Space already toggles the gripper through the
+	# controller, and a focused button would toggle it a second time.
+	button.focus_mode = Control.FOCUS_NONE
+	parent.add_child(button)
+
+	var model := _model
+	button.toggled.connect(func(pressed: bool) -> void:
+		controller.submit(SetGripperCommand.new(model, pressed))
+	)
+
+	# This lambda is connected to the model's own signal, so it must capture only
+	# nodes (this view and the button). Capturing the model would make the model
+	# reference itself through its signal and never be freed.
+	var sync := func() -> void:
+		button.set_pressed_no_signal(is_gripping())
+		button.text = "Open gripper" if is_gripping() else "Close gripper"
+	sync.call()
+
+	# A lambda is not disconnected automatically when the button it captured is
+	# freed, and the model outlives the button, so disconnect explicitly.
+	model.changed.connect(sync)
+	button.tree_exiting.connect(func() -> void:
+		if model.changed.is_connected(sync):
+			model.changed.disconnect(sync)
+	)
 
 
 func _apply_closure() -> void:

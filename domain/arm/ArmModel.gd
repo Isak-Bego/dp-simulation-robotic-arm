@@ -13,12 +13,16 @@ extends RefCounted
 ## Each joint carries its own `segment_offset`, so there is a single cohesive
 ## list instead of two index-aligned arrays that could drift apart.
 ##
-## Observers subscribe to the individual joint/effector `changed` signals. The
-## arm deliberately has no aggregate signal: relaying the parts' signals through
-## lambdas would make the arm and its joints reference each other and never be
-## freed.
+## The arm also owns the sensors that watch its parts: adding a joint gives it a
+## limit sensor, so an arm assembled anywhere (the scene, a test) is complete.
+##
+## Observers subscribe to the individual joint/effector `changed` signals and to
+## the sensors. The arm deliberately has no aggregate signal: relaying the
+## parts' signals through lambdas would make the arm and its joints reference
+## each other and never be freed.
 
 var joints: Array[RevoluteJoint] = []
+var sensors: Array[Sensor] = []
 var effector: EffectorModel
 
 ## Offset of the tool tip from the last joint. It is a property of the arm's
@@ -32,6 +36,7 @@ var _kinematics: Kinematics
 func add_joint(joint: RevoluteJoint, segment_offset: Vector3 = Vector3.ZERO) -> void:
 	joint.segment_offset = segment_offset
 	joints.append(joint)
+	sensors.append(JointLimitSensor.new(joint))
 
 
 func set_effector(value: EffectorModel) -> void:

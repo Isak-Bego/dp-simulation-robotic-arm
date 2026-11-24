@@ -13,7 +13,7 @@ func _init(effector: EffectorModel, closed: bool) -> void:
 	_closed = closed
 
 
-func execute() -> void:
+func start() -> void:
 	if _closed:
 		_effector.grip()
 	else:

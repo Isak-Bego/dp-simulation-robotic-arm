@@ -14,15 +14,15 @@ func _init(joint: RevoluteJoint, target_angle_deg: float) -> void:
 	_target_angle_deg = target_angle_deg
 
 
-func execute() -> void:
+func start() -> void:
 	_joint.set_target(_target_angle_deg)
 
 
-## Done when the joint sits at the angle this command asked for (clamped to the
-## joint's limits, exactly as the joint clamps it) - not merely when it stops.
+## Done when the joint sits at the angle this command asked for - not merely
+## when it stops. The joint answers that itself, so an angle beyond a limit
+## counts as reached at the limit, the same way the joint clamps the target.
 func is_done() -> bool:
-	var goal := clampf(_target_angle_deg, _joint.min_angle_deg, _joint.max_angle_deg)
-	return is_equal_approx(_joint.current_angle_deg, goal)
+	return _joint.is_at(_target_angle_deg)
 
 
 func drives(model: Object) -> bool:

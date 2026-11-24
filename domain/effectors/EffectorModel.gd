@@ -8,11 +8,12 @@ extends RefCounted
 ## it over time, with no Node/scene dependency, so it can be unit-tested
 ## headlessly - exactly like `RevoluteJoint` does for a joint.
 ##
-## The matching view (e.g. `ParallelGripper`) owns one of these and only turns
-## its state into visible geometry.
+## The matching view (e.g. `ParallelGripper`) creates one of these, the ArmModel
+## owns it, and the view only turns its state into visible geometry.
 
-## Emitted whenever the effector's state changes, so the view can observe the
-## model and re-render instead of the view driving rendering itself.
+## Emitted whenever the effector's state or its target changes, so observers
+## (the view, its controls) can react instead of polling. The joints use the
+## same rule.
 signal changed
 
 
