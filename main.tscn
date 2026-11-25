@@ -1,54 +1,17 @@
 [gd_scene format=3 uid="uid://dqnrk243e7rx1"]
 
 [ext_resource type="PackedScene" uid="uid://n7xlwq84e7vm" path="res://presentation/scene/environment.tscn" id="1_ig7tw"]
-[ext_resource type="PackedScene" uid="uid://dosug1bfrffqf" path="res://presentation/joints/base2.tscn" id="2_0xm2m"]
-[ext_resource type="Script" uid="uid://dobfxbm2vynsv" path="res://control/RobotController.gd" id="3_1bvp3"]
-[ext_resource type="PackedScene" uid="uid://6qulvaq8i7rs" path="res://presentation/joints/joint1.tscn" id="3_7mycd"]
-[ext_resource type="PackedScene" uid="uid://ci2tgeaq18k4e" path="res://presentation/joints/joint2.tscn" id="3_h2yge"]
-[ext_resource type="PackedScene" uid="uid://cdn8jiaqd0gj1" path="res://presentation/links/rod.tscn" id="4_7mycd"]
-[ext_resource type="Script" uid="uid://d28dk0ya7fp0q" path="res://presentation/ui/JointAnglePanel.gd" id="5_7mycd"]
-[ext_resource type="Script" uid="uid://b8xk2qmvn4rp7" path="res://presentation/ui/EventLog.gd" id="6_272bh"]
+[ext_resource type="PackedScene" uid="uid://dmmj0c3ktg85g" path="res://robot.tscn" id="2_7mycd"]
 
 [node name="Main" type="Node3D" unique_id=379808051]
-script = ExtResource("3_1bvp3")
+
+[node name="Robot" parent="." unique_id=1405688252 instance=ExtResource("2_7mycd")]
 
 [node name="Environment" parent="." unique_id=918342580 instance=ExtResource("1_ig7tw")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01059556, 0)
-
-[node name="Base2" parent="." unique_id=1269351575 instance=ExtResource("2_0xm2m")]
-transform = Transform3D(0.99999994, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
-script = null
-
-[node name="EventLog2" type="CanvasLayer" parent="." unique_id=2117690798]
-script = ExtResource("6_272bh")
-
-[node name="JointAnglePanel2" type="CanvasLayer" parent="." unique_id=1201695280]
-script = ExtResource("5_7mycd")
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=1283577630]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 8)
 current = true
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1914572917]
-
-[node name="joint1" parent="." unique_id=806416741 instance=ExtResource("3_7mycd")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
-rotation_axis = Vector3(0, 1, 0)
-
-[node name="joint2" parent="joint1" unique_id=1261001443 instance=ExtResource("3_h2yge")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
-
-[node name="joint3" parent="joint1/joint2" unique_id=550512818 instance=ExtResource("3_h2yge")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
-
-[node name="link3" parent="joint1/joint2/joint3" unique_id=1160997240 instance=ExtResource("4_7mycd")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
-
-[node name="link2" parent="joint1/joint2" unique_id=1234775996 instance=ExtResource("4_7mycd")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
-
-[node name="link1" parent="joint1" unique_id=2082812750 instance=ExtResource("4_7mycd")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
-
-[editable path="joint1/joint2"]
-[editable path="joint1/joint2/joint3"]

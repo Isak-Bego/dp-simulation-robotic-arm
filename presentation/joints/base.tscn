@@ -1,7 +1,5 @@
 [gd_scene format=3 uid="uid://dosug1bfrffqf"]
 
-[ext_resource type="Script" uid="uid://dobfxbm2vynsv" path="res://control/RobotController.gd" id="1_m8ajb"]
-
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lquwl"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_ojnr2"]
@@ -15,7 +13,6 @@ albedo_color = Color(1, 0.90382373, 0, 1)
 albedo_color = Color(0.19345419, 0.19345419, 0.19345419, 1)
 
 [node name="Base2" type="Node3D" unique_id=1269351575]
-script = ExtResource("1_m8ajb")
 
 [node name="motor" type="MeshInstance3D" parent="." unique_id=1356614189]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)

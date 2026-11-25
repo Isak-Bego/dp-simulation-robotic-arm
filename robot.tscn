@@ -1,58 +1,62 @@
 [gd_scene format=3 uid="uid://dmmj0c3ktg85g"]
 
 [ext_resource type="Script" uid="uid://dl2et4vrjidwc" path="res://presentation/RobotSceneView.gd" id="1_3vi8l"]
-[ext_resource type="PackedScene" uid="uid://dxw24rtws6i0j" path="res://presentation/joints/revolute/base_joint.tscn" id="2_8rhti"]
-[ext_resource type="PackedScene" uid="uid://cpfh4tbksnrqx" path="res://presentation/joints/revolute/arm_joint.tscn" id="3_8rhti"]
-[ext_resource type="PackedScene" uid="uid://d1sqlii4xop5i" path="res://presentation/effectors/parallel_gripper/parallel_gripper.tscn" id="4_21bcp"]
-[ext_resource type="Script" uid="uid://d28dk0ya7fp0q" path="res://presentation/ui/JointAnglePanelView.gd" id="4_panel"]
-[ext_resource type="Script" uid="uid://b8xk2qmvn4rp7" path="res://presentation/ui/EventLogView.gd" id="5_evlog"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ohhpf"]
-albedo_color = Color(0.7186533, 0.993038, 0.8336603, 1)
-
-[sub_resource type="CylinderMesh" id="CylinderMesh_xnjps"]
-height = 0.45959473
-
-[sub_resource type="Skin" id="Skin_8rhti"]
+[ext_resource type="PackedScene" uid="uid://6qulvaq8i7rs" path="res://presentation/joints/revolute/joint1.tscn" id="2_ru5oq"]
+[ext_resource type="PackedScene" uid="uid://ci2tgeaq18k4e" path="res://presentation/joints/revolute/joint2.tscn" id="3_7xofo"]
+[ext_resource type="PackedScene" uid="uid://cdn8jiaqd0gj1" path="res://presentation/links/rod.tscn" id="4_yyxj1"]
+[ext_resource type="PackedScene" uid="uid://dosug1bfrffqf" path="res://presentation/joints/base.tscn" id="5_7xofo"]
+[ext_resource type="PackedScene" uid="uid://dg3rsxqedik6l" path="res://presentation/effectors/parallel_gripper/parallel_gripper.tscn" id="5_hvhn1"]
+[ext_resource type="Script" uid="uid://b8xk2qmvn4rp7" path="res://presentation/ui/EventLogView.gd" id="6_bkaji"]
+[ext_resource type="Script" uid="uid://d28dk0ya7fp0q" path="res://presentation/ui/JointAnglePanelView.gd" id="7_hvhn1"]
 
 [node name="Robot" type="Node3D" unique_id=1405688252]
 script = ExtResource("1_3vi8l")
 
-[node name="Static" type="MeshInstance3D" parent="." unique_id=1062207109]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.46459302, 0.0023397654)
-material_override = SubResource("StandardMaterial3D_ohhpf")
-mesh = SubResource("CylinderMesh_xnjps")
-skin = SubResource("Skin_8rhti")
+[node name="joint1" parent="." unique_id=935435547 instance=ExtResource("2_ru5oq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
 
-[node name="AreaLight3D" type="AreaLight3D" parent="." unique_id=1249486870]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5192963, 1.4516724, 0.8030591)
-light_energy = 3.31
+[node name="joint2" parent="joint1" unique_id=1715924788 instance=ExtResource("3_7xofo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
 
-[node name="Camera3D" type="Camera3D" parent="." unique_id=154024218]
-transform = Transform3D(-0.6979453, 0.0005738576, 0.7161509, 0, 0.9999997, -0.00080130796, -0.7161511, -0.0005592691, -0.6979451, 2.0871148, 1.1145625, -1.8089503)
+[node name="joint3" parent="joint1/joint2" unique_id=473456724 instance=ExtResource("3_7xofo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
 
-[node name="YJointPivot" parent="." unique_id=1533002382 instance=ExtResource("2_8rhti")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86356556, 0)
+[node name="link3" parent="joint1/joint2/joint3" unique_id=1160997240 instance=ExtResource("4_yyxj1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
+
+[node name="joint4" parent="joint1/joint2/joint3" unique_id=1964448643 instance=ExtResource("2_ru5oq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.24, 0)
 rotation_axis = Vector3(0, 1, 0)
-initial_angle_deg = 141.0
 
-[node name="ZJointPivot1" parent="YJointPivot" unique_id=2035275337 instance=ExtResource("3_8rhti")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96227396, 0)
-min_angle_deg = -120.0
-max_angle_deg = 120.0
-initial_angle_deg = 48.0
+[node name="hole" parent="joint1/joint2/joint3/joint4/joint" parent_id_path=PackedInt32Array(1964448643, 806416741) index="0" unique_id=1993410869]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.313, 0)
+height = 0.625
 
-[node name="ZJointPivot2" parent="YJointPivot/ZJointPivot1" unique_id=710199338 instance=ExtResource("3_8rhti")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0051254034, 1.0519872, -0.0026439428)
-min_angle_deg = -90.0
-max_angle_deg = 90.0
-initial_angle_deg = 79.0
+[node name="hole_top" type="CSGCylinder3D" parent="joint1/joint2/joint3/joint4/joint" parent_id_path=PackedInt32Array(1964448643, 806416741) index="1" unique_id=131734396]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.313, 0)
+operation = 2
+radius = 0.155
+height = 0.625
+sides = 64
 
-[node name="ParallelGripperView" parent="YJointPivot/ZJointPivot1/ZJointPivot2" unique_id=692161044 instance=ExtResource("4_21bcp")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1389999, 0)
+[node name="ParallelGripper2" parent="joint1/joint2/joint3/joint4" unique_id=1150872866 instance=ExtResource("5_hvhn1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 
-[node name="JointAnglePanelView" type="CanvasLayer" parent="." unique_id=1914117896]
-script = ExtResource("4_panel")
+[node name="link2" parent="joint1/joint2" unique_id=347312897 instance=ExtResource("4_yyxj1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
 
-[node name="EventLogView" type="CanvasLayer" parent="." unique_id=1914117897]
-script = ExtResource("5_evlog")
+[node name="link1" parent="joint1" unique_id=1068009921 instance=ExtResource("4_yyxj1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+
+[node name="Base2" parent="." unique_id=1269351575 instance=ExtResource("5_7xofo")]
+transform = Transform3D(0.99999994, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+
+[node name="EventLog2" type="CanvasLayer" parent="." unique_id=943131293]
+script = ExtResource("6_bkaji")
+
+[node name="JointAnglePanel2" type="CanvasLayer" parent="." unique_id=1697060615]
+script = ExtResource("7_hvhn1")
+
+[editable path="joint1/joint2"]
+[editable path="joint1/joint2/joint3"]
+[editable path="joint1/joint2/joint3/joint4"]

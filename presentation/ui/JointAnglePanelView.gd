@@ -168,6 +168,9 @@ func _refresh_row(joint: RevoluteJointView, value_label: Label, slider: HSlider,
 ## SetGripperCommandModel so it flows through the same CommandQueue as every
 ## other action. The button OBSERVES the model, so it also follows a toggle that
 ## came from somewhere else (keyboard, a scripted command).
+##
+## Below the button, a slider sets any closure between open (0) and closed (1)
+## through SetGripperClosureCommandModel.
 func _add_gripper_controls(parent: Container, model: ParallelGripperModel) -> void:
 	var button := Button.new()
 	button.toggle_mode = true
@@ -183,8 +186,35 @@ func _add_gripper_controls(parent: Container, model: ParallelGripperModel) -> vo
 	model.changed.connect(_sync_gripper_button.bind(button))
 	_sync_gripper_button(button)
 
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 1.0
+	slider.step = 0.01
+	slider.custom_minimum_size = Vector2(220, 0)
+	slider.focus_mode = Control.FOCUS_NONE
+	slider.scrollable = false
+	slider.set_value_no_signal(model.closure)
+	parent.add_child(slider)
+
+	var dragging := [false]
+	slider.drag_started.connect(func() -> void: dragging[0] = true)
+	slider.drag_ended.connect(func(value_changed: bool) -> void:
+		dragging[0] = false
+		if value_changed:
+			_controller.submit(SetGripperClosureCommandModel.new(model, slider.value))
+	)
+	model.changed.connect(_sync_gripper_slider.bind(slider, dragging))
+
 
 func _sync_gripper_button(button: Button) -> void:
 	var gripping := _controller.arm().effector != null and _controller.arm().effector.is_gripping()
 	button.set_pressed_no_signal(gripping)
 	button.text = "Open gripper" if gripping else "Close gripper"
+
+
+func _sync_gripper_slider(slider: HSlider, dragging: Array) -> void:
+	if dragging[0]:
+		return
+	var gripper := _controller.arm().effector as ParallelGripperModel
+	if gripper != null:
+		slider.set_value_no_signal(gripper.closure)

@@ -1,33 +1,42 @@
-[gd_scene format=3 uid="uid://d1sqlii4xop5i"]
+[gd_scene format=3 uid="uid://dg3rsxqedik6l"]
 
 [ext_resource type="Script" uid="uid://bapdhk46pwlb2" path="res://presentation/effectors/parallel_gripper/ParallelGripperView.gd" id="1_5n1m4"]
+[ext_resource type="PackedScene" uid="uid://clwk4gg7ffktg" path="res://presentation/effectors/parallel_gripper/finger.tscn" id="2_hkyo2"]
 
-[sub_resource type="BoxMesh" id="BoxMesh_palm"]
-size = Vector3(0.4, 0.06, 0.1)
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_av3ao"]
+albedo_color = Color(1.136, 0.49, 0, 1)
 
-[sub_resource type="StandardMaterial3D" id="Material_palm"]
-albedo_color = Color(0.35, 0.35, 0.4, 1)
+[sub_resource type="CylinderMesh" id="CylinderMesh_ojnr2"]
+material = SubResource("StandardMaterial3D_av3ao")
+top_radius = 0.15
+bottom_radius = 0.15
+height = 1.2
 
-[sub_resource type="BoxMesh" id="BoxMesh_finger"]
-size = Vector3(0.04, 0.16, 0.08)
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_doo04"]
+albedo_color = Color(1.136, 0.49, 0, 1)
 
-[sub_resource type="StandardMaterial3D" id="Material_finger"]
-albedo_color = Color(0.9, 0.3, 0.2, 1)
+[sub_resource type="CylinderMesh" id="CylinderMesh_emoma"]
+material = SubResource("StandardMaterial3D_doo04")
+top_radius = 0.15
+bottom_radius = 0.15
+height = 1.5
 
-[node name="ParallelGripperView" type="Node3D" unique_id=781111212]
+[node name="ParallelGripper2" type="Node3D" unique_id=1150872866 node_paths=PackedStringArray("bar", "positive_end_parts", "negative_end_parts")]
 script = ExtResource("1_5n1m4")
+closed_length = 0.5
+bar = NodePath("arm/base")
+positive_end_parts = [NodePath("arm/base/finger_r")]
+negative_end_parts = [NodePath("arm/base/finger_l")]
 
-[node name="Palm" type="MeshInstance3D" parent="." unique_id=1928435309]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
-mesh = SubResource("BoxMesh_palm")
-surface_material_override/0 = SubResource("Material_palm")
+[node name="arm" type="MeshInstance3D" parent="." unique_id=121605670]
+mesh = SubResource("CylinderMesh_ojnr2")
 
-[node name="FingerLeft" type="MeshInstance3D" parent="." unique_id=1250319286]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.16, 0.14, 0)
-mesh = SubResource("BoxMesh_finger")
-surface_material_override/0 = SubResource("Material_finger")
+[node name="base" type="MeshInstance3D" parent="arm" unique_id=1509976863]
+transform = Transform3D(-4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0, 0, 1, 0, 0.63, 0)
+mesh = SubResource("CylinderMesh_emoma")
 
-[node name="FingerRight" type="MeshInstance3D" parent="." unique_id=713309009]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.16, 0.14, 0)
-mesh = SubResource("BoxMesh_finger")
-surface_material_override/0 = SubResource("Material_finger")
+[node name="finger_l" parent="arm/base" unique_id=349753438 instance=ExtResource("2_hkyo2")]
+transform = Transform3D(-4.371139e-08, 1, 0, 4.371139e-08, 1.9106855e-15, 1, 1, 4.371139e-08, -4.371139e-08, 0, -0.75, 0)
+
+[node name="finger_r" parent="arm/base" unique_id=1454470394 instance=ExtResource("2_hkyo2")]
+transform = Transform3D(-4.371139e-08, 1, 0, 4.371139e-08, 1.9106855e-15, -1, -1, -4.371139e-08, -4.371139e-08, 0, 0.75, 0)

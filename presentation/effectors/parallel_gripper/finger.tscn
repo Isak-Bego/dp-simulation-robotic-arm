@@ -1,0 +1,38 @@
+[gd_scene format=3 uid="uid://clwk4gg7ffktg"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6h3up"]
+albedo_color = Color(1, 0, 0.827451, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_av3ao"]
+material = SubResource("StandardMaterial3D_6h3up")
+radius = 0.222
+height = 0.444
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vx2tk"]
+albedo_color = Color(1.136, 0.49, 0, 1)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_doo04"]
+material = SubResource("StandardMaterial3D_vx2tk")
+top_radius = 0.15
+bottom_radius = 0.15
+height = 1.0
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_eq748"]
+albedo_color = Color(0.7003199, 0, 0, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_ojnr2"]
+material = SubResource("StandardMaterial3D_eq748")
+size = Vector3(0.3, 0.55, 0.12)
+
+[node name="Finger" type="Node3D" unique_id=349753438]
+
+[node name="joint" type="MeshInstance3D" parent="." unique_id=937982544]
+mesh = SubResource("SphereMesh_av3ao")
+
+[node name="link" type="MeshInstance3D" parent="." unique_id=679670620]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.444, 0)
+mesh = SubResource("CylinderMesh_doo04")
+
+[node name="contact" type="MeshInstance3D" parent="link" unique_id=1019047358]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, 0.18)
+mesh = SubResource("BoxMesh_ojnr2")
