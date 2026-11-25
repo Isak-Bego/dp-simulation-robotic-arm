@@ -1,5 +1,5 @@
-class_name SetGripperCommand
-extends Command
+class_name SetGripperCommandModel
+extends CommandModel
 
 ## Open or close the effector. Sets the target and is done once the effector has
 ## finished moving into the state THIS command asked for.
@@ -13,7 +13,7 @@ func _init(effector: EffectorModel, closed: bool) -> void:
 	_closed = closed
 
 
-func execute() -> void:
+func start() -> void:
 	if _closed:
 		_effector.grip()
 	else:

@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://cpfh4tbksnrqx"]
 
-[ext_resource type="Script" uid="uid://dkrfm2moydhu2" path="res://presentation/joints/RobotJoint.gd" id="1_76u2x"]
+[ext_resource type="Script" uid="uid://bq8revolutejoint1" path="res://presentation/joints/revolute/RevoluteJointView.gd" id="1_76u2x"]
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_rpg24"]
 render_priority = 1

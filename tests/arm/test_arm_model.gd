@@ -3,8 +3,8 @@ extends GdUnitTestSuite
 ## Unit tests for the scene-free ArmModel aggregate (domain layer).
 
 
-func _make_joint(axis: Vector3, angle: float) -> RevoluteJoint:
-	var joint := RevoluteJoint.new()
+func _make_joint(axis: Vector3, angle: float) -> RevoluteJointModel:
+	var joint := RevoluteJointModel.new()
 	joint.configure(axis, -360, 360, 120, angle)
 	return joint
 
@@ -21,6 +21,20 @@ func test_add_joint_stores_segment_offset_on_joint() -> void:
 	arm.add_joint(_make_joint(Vector3(0, 0, 1), 0), Vector3(0, 1, 0))
 	assert_int(arm.joints.size()).is_equal(1)
 	assert_vector(arm.joints[0].segment_offset).is_equal(Vector3(0, 1, 0))
+
+
+func test_revolute_joint_attaches_its_own_limit_sensor() -> void:
+	# Sensors belong on the joint, not the arm: a revolute joint brings its
+	# limit sensor with it before it is ever added to an arm.
+	var shoulder := _make_joint(Vector3(0, 0, 1), 0)
+	shoulder.name = "shoulder"
+	assert_int(shoulder.sensors.size()).is_equal(1)
+
+	var messages: Array[String] = []
+	shoulder.sensors[0].triggered.connect(func(message: String) -> void: messages.append(message))
+	shoulder.set_target(360)
+	shoulder.advance(10.0)
+	assert_array(messages).is_equal(["shoulder at max limit"])
 
 
 func test_advance_ticks_moving_joint() -> void:
@@ -54,7 +68,7 @@ func test_is_settled_reflects_motion() -> void:
 
 func test_end_effector_transform_uses_kinematics_strategy() -> void:
 	var arm := ArmModel.new()
-	arm.set_kinematics(ForwardKinematics.new())
+	arm.set_kinematics(ForwardKinematicsModel.new())
 	arm.tip_offset = Vector3(0, 2, 0)
 	assert_vector(arm.end_effector_transform().origin).is_equal_approx(Vector3(0, 2, 0), Vector3(0.0001, 0.0001, 0.0001))
 

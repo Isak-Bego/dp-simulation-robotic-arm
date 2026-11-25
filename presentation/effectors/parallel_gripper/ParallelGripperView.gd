@@ -1,5 +1,5 @@
-class_name ParallelGripper
-extends EndEffector
+class_name ParallelGripperView
+extends EndEffectorView
 
 ## Presentation-layer view for a two-finger parallel gripper.
 ##
@@ -8,6 +8,7 @@ extends EndEffector
 ## the ArmModel takes ownership, and this view OBSERVES the model's `changed`
 ## signal and maps `closure` onto the two finger transforms. The model is ticked
 ## by the single domain advance() step, so this view has no per-frame logic.
+## Gripper HUD (open/close button) lives on `JointAnglePanelView`.
 
 @export var open_offset: float = 0.16     # finger distance from the centre when open
 @export var closed_offset: float = 0.03   # finger distance from the centre when closed
@@ -33,11 +34,6 @@ func bind(model: EffectorModel) -> void:
 
 func get_model() -> EffectorModel:
 	return _model
-
-
-## Contribute the gripper's open/close button to the shared UI panel.
-func build_controls(parent: Container, controller: Node) -> void:
-	GuiGripper.add_to(parent, self, controller)
 
 
 func _apply_closure() -> void:

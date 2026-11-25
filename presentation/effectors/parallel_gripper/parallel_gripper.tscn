@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://d1sqlii4xop5i"]
 
-[ext_resource type="Script" uid="uid://bapdhk46pwlb2" path="res://presentation/effectors/parallel_gripper/ParallelGripper.gd" id="1_5n1m4"]
+[ext_resource type="Script" uid="uid://bapdhk46pwlb2" path="res://presentation/effectors/parallel_gripper/ParallelGripperView.gd" id="1_5n1m4"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_palm"]
 size = Vector3(0.4, 0.06, 0.1)
@@ -14,7 +14,7 @@ size = Vector3(0.04, 0.16, 0.08)
 [sub_resource type="StandardMaterial3D" id="Material_finger"]
 albedo_color = Color(0.9, 0.3, 0.2, 1)
 
-[node name="ParallelGripper" type="Node3D" unique_id=781111212]
+[node name="ParallelGripperView" type="Node3D" unique_id=781111212]
 script = ExtResource("1_5n1m4")
 
 [node name="Palm" type="MeshInstance3D" parent="." unique_id=1928435309]
