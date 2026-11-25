@@ -1,51 +1,22 @@
+@abstract
 class_name RobotJoint
 extends Node3D
 
-## Presentation-layer view for a single revolute joint.
+## Common interface for every joint that can sit in the arm chain (revolute,
+## prismatic, ...). The controller, commands and UI only talk to this interface
+## and to the joint's domain model, so a new joint type never requires changes
+## outside its own script and scene.
 ##
-## It owns no state. The composition root (RobotScene) creates the
-## authoritative `RevoluteJoint` domain model and calls
-## `bind()` on this view. From then on the view only OBSERVES the model's
-## `changed` signal and re-renders - it never decides the angle itself.
-##
-## The @export fields below are the editor-authored CONFIGURATION for this joint
-## instance (read once by RobotScene to build the model), which keeps every joint
-## self-describing in the Inspector and the controller free of joint specifics.
+## Like the end effectors, a joint view owns no state: it creates its domain
+## model from its editor configuration (`create_model`), hands it to the
+## ArmModel, and then only renders it (`bind` + the model's `changed` signal).
 
-@export var rotation_axis: Vector3 = Vector3(0, 0, 1)
-@export var min_angle_deg: float = -360.0
-@export var max_angle_deg: float = 360.0
-@export var rotation_speed_deg: float = 120.0
-@export var initial_angle_deg: float = 0.0
+## Create and return the scene-free domain model for this joint, configured from
+## this view's editor settings. The ArmModel takes ownership of it.
+@abstract func create_model() -> Joint
 
-var _model: RevoluteJoint
-var rest_basis: Basis
+## Bind this view to the (now arm-owned) model so it re-renders on change.
+@abstract func bind(model: Joint) -> void
 
-
-func _ready() -> void:
-	# Capture the authored rest orientation before any model drives the rotation.
-	rest_basis = basis
-
-
-## Bind this view to the domain model it should render. Called by RobotScene once
-## the authoritative ArmModel has been assembled.
-func bind(model: RevoluteJoint) -> void:
-	_model = model
-	_model.changed.connect(_render)
-	_render()
-
-
-## The domain model this view renders. Exposed so commands and the UI can target
-## the exact instance the ArmModel owns.
-func model() -> RevoluteJoint:
-	return _model
-
-
-func get_angle() -> float:
-	return _model.get_angle() if _model != null else 0.0
-
-
-func _render() -> void:
-	if _model == null:
-		return
-	basis = rest_basis * _model.local_transform().basis
+## The domain model backing this joint.
+@abstract func get_model() -> Joint

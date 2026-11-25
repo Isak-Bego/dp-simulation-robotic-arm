@@ -50,8 +50,8 @@ func test_queued_commands_drive_arm_to_expected_pose() -> void:
 	controller.queue().command_finished.connect(func(c: Command) -> void: finished.append(c.describe()))
 
 	# A sequence: swing the base to +90, the elbow to -90, then close the gripper.
-	controller.submit(RotateJointCommand.new(arm.joints[0], 90))
-	controller.submit(RotateJointCommand.new(arm.joints[1], -90))
+	controller.submit(RotateJointCommand.new(arm.joints[0] as RevoluteJoint, 90))
+	controller.submit(RotateJointCommand.new(arm.joints[1] as RevoluteJoint, -90))
 	controller.submit(SetGripperCommand.new(arm.effector, true))
 
 	_run_until_settled(controller)
@@ -76,14 +76,14 @@ func test_commands_do_not_run_out_of_order() -> void:
 	var arm := _build_arm()
 	var controller := RobotController.new(arm)
 
-	controller.submit(RotateJointCommand.new(arm.joints[0], 90))
-	controller.submit(RotateJointCommand.new(arm.joints[1], 45))
+	controller.submit(RotateJointCommand.new(arm.joints[0] as RevoluteJoint, 90))
+	controller.submit(RotateJointCommand.new(arm.joints[1] as RevoluteJoint, 45))
 
 	# Advance a single frame: only the first command has started.
 	controller.update(DT)
 
-	assert_bool(arm.joints[0].get_angle() > 0.0).is_true()  # base is moving
-	assert_float(arm.joints[1].get_angle()).is_equal(0.0)   # elbow hasn't started
+	assert_bool((arm.joints[0] as RevoluteJoint).get_angle() > 0.0).is_true()  # base is moving
+	assert_float((arm.joints[1] as RevoluteJoint).get_angle()).is_equal(0.0)   # elbow hasn't started
 
 	_run_until_settled(controller)
 	assert_array(arm.joint_angles()).is_equal([90.0, 45.0])

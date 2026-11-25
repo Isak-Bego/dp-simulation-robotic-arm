@@ -31,7 +31,7 @@ func _run_until_settled(controller: RobotController, max_steps: int = 2000) -> v
 
 func test_submitted_command_starts_on_the_next_update_and_moves_that_frame() -> void:
 	var controller := _controller()
-	var joint := controller.arm().joints[0]
+	var joint := controller.arm().joints[0] as RevoluteJoint
 
 	controller.submit(RotateJointCommand.new(joint, 45))
 	assert_float(joint.target_angle_deg).is_equal(0.0)  # queued, not started
@@ -47,7 +47,7 @@ func test_submitted_command_starts_on_the_next_update_and_moves_that_frame() -> 
 
 func test_jog_moves_the_joint_while_it_is_called_and_stops_when_it_is_not() -> void:
 	var controller := _controller()
-	var joint := controller.arm().joints[0]
+	var joint := controller.arm().joints[0] as RevoluteJoint
 
 	for frame in 30:  # key held for half a second at 120 deg/s
 		controller.jog(joint, 1.0, DT)
@@ -61,7 +61,7 @@ func test_jog_moves_the_joint_while_it_is_called_and_stops_when_it_is_not() -> v
 
 func test_jog_with_no_direction_does_nothing() -> void:
 	var controller := _controller()
-	var joint := controller.arm().joints[0]
+	var joint := controller.arm().joints[0] as RevoluteJoint
 	controller.jog(joint, 0.0, DT)
 	assert_float(joint.target_angle_deg).is_equal(0.0)
 
@@ -70,7 +70,7 @@ func test_jog_is_ignored_on_a_joint_the_running_command_drives() -> void:
 	# Regression: jogging wrote the same target the command had set, so holding
 	# a key during a move sent the joint somewhere else.
 	var controller := _controller()
-	var joint := controller.arm().joints[0]
+	var joint := controller.arm().joints[0] as RevoluteJoint
 	controller.submit(RotateJointCommand.new(joint, -50))
 
 	var step := 0

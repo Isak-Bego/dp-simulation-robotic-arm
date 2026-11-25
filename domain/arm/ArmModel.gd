@@ -13,15 +13,16 @@ extends RefCounted
 ## Each joint carries its own `segment_offset`, so there is a single cohesive
 ## list instead of two index-aligned arrays that could drift apart.
 ##
-## The arm also owns the sensors that watch its parts: adding a joint gives it a
-## limit sensor, so an arm assembled anywhere (the scene, a test) is complete.
+## The arm also owns the sensors that watch its parts: adding a revolute joint
+## gives it a limit sensor, so an arm assembled anywhere (the scene, a test) is
+## complete.
 ##
 ## Observers subscribe to the individual joint/effector `changed` signals and to
 ## the sensors. The arm deliberately has no aggregate signal: relaying the
 ## parts' signals through lambdas would make the arm and its joints reference
 ## each other and never be freed.
 
-var joints: Array[RevoluteJoint] = []
+var joints: Array[Joint] = []
 var sensors: Array[Sensor] = []
 var effector: EffectorModel
 
@@ -33,10 +34,11 @@ var tip_offset: Vector3 = Vector3.ZERO
 var _kinematics: Kinematics
 
 
-func add_joint(joint: RevoluteJoint, segment_offset: Vector3 = Vector3.ZERO) -> void:
+func add_joint(joint: Joint, segment_offset: Vector3 = Vector3.ZERO) -> void:
 	joint.segment_offset = segment_offset
 	joints.append(joint)
-	sensors.append(JointLimitSensor.new(joint))
+	if joint is RevoluteJoint:
+		sensors.append(JointLimitSensor.new(joint))
 
 
 func set_effector(value: EffectorModel) -> void:
@@ -50,7 +52,8 @@ func set_kinematics(value: Kinematics) -> void:
 func joint_angles() -> Array[float]:
 	var angles: Array[float] = []
 	for joint in joints:
-		angles.append(joint.get_angle())
+		if joint is RevoluteJoint:
+			angles.append((joint as RevoluteJoint).get_angle())
 	return angles
 
 

@@ -176,8 +176,10 @@ a second time.
 
 The layering is designed so new types need minimal, localized changes:
 
-- **New joint kinematics** — add a joint type that implements
-  `local_transform()`; `ForwardKinematics` needs no change.
+- **New joint** — subclass domain `Joint` (scene-free behaviour) and
+  presentation `RobotJoint` (the view). Implement `local_transform()` /
+  `create_model()` / `bind()`; `ForwardKinematics` and `RobotScene` need no
+  change.
 - **New effector/tool** — subclass `EffectorModel` (scene-free behaviour) and
   `EndEffector` (the view). Implement `create_model()` / `bind()` and, if it has
   controls, override `build_controls()` — the UI panel picks them up
@@ -231,7 +233,7 @@ so `ERROR:` lines for those messages in the test output are expected.
 ```
 domain/            # scene-free, authoritative state + rules (the core)
   arm/             ArmModel.gd
-  joints/          RevoluteJoint.gd
+  joints/          Joint.gd, RevoluteJoint.gd
   kinematics/      Kinematics.gd, ForwardKinematics.gd      (Strategy)
   commands/        Command.gd, RotateJointCommand.gd, SetGripperCommand.gd
   sensors/         Sensor.gd, JointLimitSensor.gd           (Observer)
@@ -240,7 +242,7 @@ control/           # scene-free: intent -> commands -> one step per frame
   RobotController.gd, CommandQueue.gd
 presentation/      # Godot nodes; own no state, just render and read input
   RobotScene.gd    # script on the root of base.tscn: builds the arm, reads keys
-  joints/          RobotJoint.gd + joint scenes
+  joints/          RobotJoint.gd (abstract), RevoluteRobotJoint.gd + joint scenes
   effectors/       EndEffector.gd, ParallelGripper.gd + scene
   ui/              JointAnglePanel.gd, EventLog.gd
 tests/             # GdUnit4 suites (headless); tests/scene/ loads base.tscn

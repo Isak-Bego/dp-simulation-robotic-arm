@@ -71,8 +71,8 @@ func _arm() -> ArmModel:
 	return _controller().arm()
 
 
-func _joint_view(path: String) -> RobotJoint:
-	return _robot.get_node(path) as RobotJoint
+func _joint_view(path: String) -> RevoluteRobotJoint:
+	return _robot.get_node(path) as RevoluteRobotJoint
 
 
 func _sliders() -> Array[Node]:
@@ -161,9 +161,9 @@ func test_kinematics_matches_the_drawn_scene_before_and_after_a_move() -> void:
 	var drawn := func() -> Vector3: return _robot.to_local(gripper.global_position)
 	assert_vector(_arm().end_effector_transform().origin).is_equal_approx(drawn.call(), TOLERANCE)
 
-	_controller().submit(RotateJointCommand.new(_arm().joints[0], 20))
-	_controller().submit(RotateJointCommand.new(_arm().joints[1], -35))
-	_controller().submit(RotateJointCommand.new(_arm().joints[2], 60))
+	_controller().submit(RotateJointCommand.new(_arm().joints[0] as RevoluteJoint, 20))
+	_controller().submit(RotateJointCommand.new(_arm().joints[1] as RevoluteJoint, -35))
+	_controller().submit(RotateJointCommand.new(_arm().joints[2] as RevoluteJoint, 60))
 	await _wait_until(func() -> bool: return _queue().is_idle() and _arm().is_settled(), "the arm to finish moving")
 
 	assert_array(_arm().joint_angles()).is_equal([20.0, -35.0, 60.0])
@@ -178,7 +178,7 @@ func test_panel_shows_the_tip_position_from_the_kinematics() -> void:
 	var before := _tip_readout()
 	assert_str(before).is_equal(_tip_text(_arm().end_effector_transform().origin))
 
-	_controller().submit(RotateJointCommand.new(_arm().joints[1], -35))
+	_controller().submit(RotateJointCommand.new(_arm().joints[1] as RevoluteJoint, -35))
 	await _wait_until(func() -> bool: return _queue().is_idle() and _arm().is_settled(), "the arm to finish moving")
 
 	# It follows the arm without being asked: it observes the joints.
@@ -190,7 +190,7 @@ func test_panel_shows_the_tip_position_from_the_kinematics() -> void:
 
 func test_slider_range_comes_from_the_model_limits() -> void:
 	await _start_robot()
-	var pitch := _arm().joints[1]
+	var pitch := _arm().joints[1] as RevoluteJoint
 	var slider := _slider_for(1)
 	assert_float(slider.min_value).is_equal(pitch.min_angle_deg)
 	assert_float(slider.max_value).is_equal(pitch.max_angle_deg)
@@ -201,7 +201,7 @@ func test_slider_drag_submits_one_command_on_release() -> void:
 	# Regression: every intermediate slider value used to become its own queued
 	# command, so a quick drag left a backlog that replayed long after release.
 	await _start_robot()
-	var pitch := _arm().joints[1]
+	var pitch := _arm().joints[1] as RevoluteJoint
 
 	var started: Array[String] = []
 	_queue().command_started.connect(func(command: Command) -> void: started.append(command.describe()))
@@ -221,7 +221,7 @@ func test_slider_drag_submits_one_command_on_release() -> void:
 
 func test_joint_does_not_move_until_the_slider_is_released() -> void:
 	await _start_robot()
-	var pitch := _arm().joints[1]
+	var pitch := _arm().joints[1] as RevoluteJoint
 	var slider := _slider_for(1)
 	var from := _slider_point(slider, slider.value)
 
@@ -247,7 +247,7 @@ func test_joint_does_not_move_until_the_slider_is_released() -> void:
 
 func test_jog_key_moves_the_joint_when_no_command_is_running() -> void:
 	await _start_robot()
-	var pitch := _arm().joints[1]
+	var pitch := _arm().joints[1] as RevoluteJoint
 
 	_runner.simulate_action_press("rotate_up")
 	await _wait_until(func() -> bool: return pitch.get_angle() > 60.0, "the jog to move the pitch joint")
@@ -262,7 +262,7 @@ func test_held_jog_key_does_not_hijack_a_running_command() -> void:
 	# command counted as done when the joint stopped. Holding "up" during a
 	# move to -50 ended at +120 with the command logged as done.
 	await _start_robot()
-	var pitch := _arm().joints[1]
+	var pitch := _arm().joints[1] as RevoluteJoint
 
 	# The angle at the moment the command is reported done is what matters.
 	var finished: Array[String] = []
@@ -286,8 +286,8 @@ func test_held_jog_key_does_not_hijack_a_running_command() -> void:
 
 func test_jogging_another_joint_is_allowed_during_a_command() -> void:
 	await _start_robot()
-	var yaw := _arm().joints[0]
-	var pitch := _arm().joints[1]
+	var yaw := _arm().joints[0] as RevoluteJoint
+	var pitch := _arm().joints[1] as RevoluteJoint
 
 	_controller().submit(RotateJointCommand.new(pitch, -50))
 	_runner.simulate_action_press("rotate_clockwise")
@@ -334,7 +334,7 @@ func test_gripper_button_click_goes_through_the_queue() -> void:
 
 func test_event_log_names_the_joint_that_hit_its_limit() -> void:
 	await _start_robot()
-	_controller().submit(RotateJointCommand.new(_arm().joints[1], 500))  # limit is 120
+	_controller().submit(RotateJointCommand.new(_arm().joints[1] as RevoluteJoint, 500))  # limit is 120
 	await _wait_until(func() -> bool: return _queue().is_idle() and _arm().is_settled(), "the joint to reach its limit")
 	await _wait_frames(1)
 
@@ -366,7 +366,7 @@ func test_ui_reaches_its_controller_when_the_robot_is_nested_in_another_scene() 
 
 	assert_int(started.size()).is_equal(1)
 	assert_str(_event_log_text()).contains("done: RotateJoint ZJointPivot2 -> ")
-	assert_float(_arm().joints[2].get_angle()).is_equal_approx(10.0, 2.0)
+	assert_float((_arm().joints[2] as RevoluteJoint).get_angle()).is_equal_approx(10.0, 2.0)
 
 
 # --- Scene layout checks -----------------------------------------------------
@@ -375,9 +375,9 @@ func test_joints_that_do_not_form_one_chain_are_reported() -> void:
 	# Two joints side by side under the root instead of one inside the other.
 	var root: Node3D = auto_free(Node3D.new())
 	root.name = "Root"
-	var first := RobotJoint.new()
+	var first := RevoluteRobotJoint.new()
 	first.name = "First"
-	var second := RobotJoint.new()
+	var second := RevoluteRobotJoint.new()
 	second.name = "Second"
 	root.add_child(first)
 	root.add_child(second)
@@ -389,7 +389,7 @@ func test_joints_that_do_not_form_one_chain_are_reported() -> void:
 func test_joint_rotated_at_rest_is_reported() -> void:
 	var root: Node3D = auto_free(Node3D.new())
 	root.name = "Root"
-	var joint := RobotJoint.new()
+	var joint := RevoluteRobotJoint.new()
 	joint.name = "Tilted"
 	joint.rotation_degrees = Vector3(0, 0, 30)
 	root.add_child(joint)

@@ -1,37 +1,21 @@
 class_name RevoluteJoint
-extends RefCounted
+extends Joint
 
 ## Scene-free description of a single revolute (rotating) joint (domain layer).
 ##
-## This is an AUTHORITATIVE domain object: it owns the joint's state (axis,
-## limits, speed, current angle, target angle) and its placement in the chain
-## (`segment_offset`, the offset from the previous joint). It contains no Node /
-## scene code, so a whole arm of these can be assembled and simulated head-
-## lessly. The `RobotJoint` view binds to one of these and only renders it.
+## It owns the revolute-specific state (axis, limits, speed, current and target
+## angle). Placement in the chain (`segment_offset`) and the common joint
+## contract live on `Joint`. The matching view (`RevoluteRobotJoint`) creates
+## one of these and only renders it.
 ##
 ## Motion is target-based: callers set a target angle and the joint eases its
 ## current angle toward it, capped by `rotation_speed_deg`, whenever `advance()`
 ## is ticked. This is what lets a queued command simply set a target and be
 ## considered "done" once the joint stops moving.
-##
-## NOTE ON EXTENSIBILITY: kinematics never reads `rotation_axis`/angle directly;
-## it asks for `local_transform()`. A future prismatic/linear joint only has to
-## provide its own `local_transform()` and the forward-kinematics composition
-## keeps working unchanged. That is why this is a concrete `RevoluteJoint`
-## rather than a misleadingly general "Joint".
-
-## Emitted whenever the joint's angle or its target changes, so observers (the
-## view, sensors, the UI) can react instead of polling. The effector models use
-## the same rule.
-signal changed
 
 const DEFAULT_SPEED_DEG := 120.0
 
-## Human-readable label used in command descriptions and the event log.
-var name: String = "joint"
-
 var rotation_axis: Vector3 = Vector3(0, 0, 1)
-var segment_offset: Vector3 = Vector3.ZERO  # offset from the previous joint (chain geometry)
 var min_angle_deg: float = -360.0
 var max_angle_deg: float = 360.0
 var rotation_speed_deg: float = DEFAULT_SPEED_DEG
@@ -106,8 +90,6 @@ func is_at(angle_deg: float) -> bool:
 	return is_equal_approx(current_angle_deg, _clamp(angle_deg))
 
 
-## Advance the current angle toward the target by at most speed * delta degrees.
-## Emits `changed` only when the angle actually moved.
 func advance(delta: float) -> void:
 	if not is_moving():
 		return
@@ -128,7 +110,7 @@ func get_angle() -> float:
 
 ## How this joint transforms the chain at its current angle. Kinematics composes
 ## the arm purely from `segment_offset` + this transform, so it never needs to
-## know a joint is revolute (see the extensibility note above).
+## know a joint is revolute.
 func local_transform() -> Transform3D:
 	return Transform3D(
 		Basis(Quaternion(rotation_axis, deg_to_rad(current_angle_deg))),

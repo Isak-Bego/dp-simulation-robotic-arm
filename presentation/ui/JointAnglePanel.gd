@@ -68,7 +68,8 @@ func _build_ui(joints: Array, effector: EndEffector) -> void:
 		return
 
 	for joint in joints:
-		_add_joint_row(vbox, joint)
+		if joint is RevoluteRobotJoint:
+			_add_joint_row(vbox, joint)
 
 	_add_tip_readout(vbox, joints)
 
@@ -85,7 +86,7 @@ func _add_tip_readout(parent: VBoxContainer, joints: Array) -> void:
 	var label := Label.new()
 	parent.add_child(label)
 	for joint: RobotJoint in joints:
-		joint.model().changed.connect(_refresh_tip.bind(label))
+		joint.get_model().changed.connect(_refresh_tip.bind(label))
 	_refresh_tip(label)
 
 
@@ -94,7 +95,7 @@ func _refresh_tip(label: Label) -> void:
 	label.text = "Tip position: (%.2f, %.2f, %.2f)" % [tip.x, tip.y, tip.z]
 
 
-func _add_joint_row(parent: VBoxContainer, joint: RobotJoint) -> void:
+func _add_joint_row(parent: VBoxContainer, joint: RevoluteRobotJoint) -> void:
 	var row_box := VBoxContainer.new()
 	row_box.add_theme_constant_override("separation", 2)
 	parent.add_child(row_box)
@@ -156,7 +157,7 @@ func _add_joint_row(parent: VBoxContainer, joint: RobotJoint) -> void:
 	model.changed.connect(_refresh_row.bind(joint, value_label, slider, dragging))
 
 
-func _refresh_row(joint: RobotJoint, value_label: Label, slider: HSlider, dragging: Array) -> void:
+func _refresh_row(joint: RevoluteRobotJoint, value_label: Label, slider: HSlider, dragging: Array) -> void:
 	if dragging[0]:
 		return
 	value_label.text = "%.1f°" % joint.get_angle()
