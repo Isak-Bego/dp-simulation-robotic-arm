@@ -4,8 +4,8 @@ extends RefCounted
 ## Scene-free, AUTHORITATIVE aggregate of the whole arm (domain layer).
 ##
 ## It owns the ordered joints (base -> tip) and the effector, and is the single
-## source of truth for the arm's state. The presentation views (`RobotJoint`,
-## `ParallelGripper`) do NOT own their models anymore: they bind to the model
+## source of truth for the arm's state. The presentation views (`RobotJointView`,
+## `ParallelGripperView`) do NOT own their models anymore: they bind to the model
 ## instances held here and simply render whatever these say. Control-layer
 ## commands mutate these same models. Because of that, the entire arm can be
 ## assembled and simulated without any scene (see tests/arm/test_arm_integration).
@@ -22,8 +22,8 @@ extends RefCounted
 ## parts' signals through lambdas would make the arm and its joints reference
 ## each other and never be freed.
 
-var joints: Array[Joint] = []
-var sensors: Array[Sensor] = []
+var joints: Array[JointModel] = []
+var sensors: Array[SensorModel] = []
 var effector: EffectorModel
 
 ## Offset of the tool tip from the last joint. It is a property of the arm's
@@ -31,29 +31,29 @@ var effector: EffectorModel
 ## on its own and `set_effector` never touches it.
 var tip_offset: Vector3 = Vector3.ZERO
 
-var _kinematics: Kinematics
+var _kinematics: KinematicsModel
 
 
-func add_joint(joint: Joint, segment_offset: Vector3 = Vector3.ZERO) -> void:
+func add_joint(joint: JointModel, segment_offset: Vector3 = Vector3.ZERO) -> void:
 	joint.segment_offset = segment_offset
 	joints.append(joint)
-	if joint is RevoluteJoint:
-		sensors.append(JointLimitSensor.new(joint))
+	if joint is RevoluteJointModel:
+		sensors.append(JointLimitSensorModel.new(joint))
 
 
 func set_effector(value: EffectorModel) -> void:
 	effector = value
 
 
-func set_kinematics(value: Kinematics) -> void:
+func set_kinematics(value: KinematicsModel) -> void:
 	_kinematics = value
 
 
 func joint_angles() -> Array[float]:
 	var angles: Array[float] = []
 	for joint in joints:
-		if joint is RevoluteJoint:
-			angles.append((joint as RevoluteJoint).get_angle())
+		if joint is RevoluteJointModel:
+			angles.append((joint as RevoluteJointModel).get_angle())
 	return angles
 
 

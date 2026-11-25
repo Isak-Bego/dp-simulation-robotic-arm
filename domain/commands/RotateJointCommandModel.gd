@@ -1,15 +1,15 @@
-class_name RotateJointCommand
-extends Command
+class_name RotateJointCommandModel
+extends CommandModel
 
 ## Move a single joint to an absolute target angle. The command only sets the
 ## target; the joint eases toward it (capped by its speed) during advance(), and
 ## the command is done once the joint has arrived at THIS command's angle.
 
-var _joint: RevoluteJoint
+var _joint: RevoluteJointModel
 var _target_angle_deg: float
 
 
-func _init(joint: RevoluteJoint, target_angle_deg: float) -> void:
+func _init(joint: RevoluteJointModel, target_angle_deg: float) -> void:
 	_joint = joint
 	_target_angle_deg = target_angle_deg
 

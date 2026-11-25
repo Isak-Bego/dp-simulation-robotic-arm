@@ -3,8 +3,8 @@ extends GdUnitTestSuite
 ## Unit tests for the scene-free ArmModel aggregate (domain layer).
 
 
-func _make_joint(axis: Vector3, angle: float) -> RevoluteJoint:
-	var joint := RevoluteJoint.new()
+func _make_joint(axis: Vector3, angle: float) -> RevoluteJointModel:
+	var joint := RevoluteJointModel.new()
 	joint.configure(axis, -360, 360, 120, angle)
 	return joint
 
@@ -69,7 +69,7 @@ func test_is_settled_reflects_motion() -> void:
 
 func test_end_effector_transform_uses_kinematics_strategy() -> void:
 	var arm := ArmModel.new()
-	arm.set_kinematics(ForwardKinematics.new())
+	arm.set_kinematics(ForwardKinematicsModel.new())
 	arm.tip_offset = Vector3(0, 2, 0)
 	assert_vector(arm.end_effector_transform().origin).is_equal_approx(Vector3(0, 2, 0), Vector3(0.0001, 0.0001, 0.0001))
 

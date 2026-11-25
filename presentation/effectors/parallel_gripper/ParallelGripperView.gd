@@ -1,5 +1,5 @@
-class_name ParallelGripper
-extends EndEffector
+class_name ParallelGripperView
+extends EndEffectorView
 
 ## Presentation-layer view for a two-finger parallel gripper.
 ##
@@ -37,21 +37,19 @@ func get_model() -> EffectorModel:
 
 ## Contribute the gripper's open/close button to the shared UI panel.
 ##
-## Pressing it submits a SetGripperCommand to the controller, so it flows through
+## Pressing it submits a SetGripperCommandModel to the controller, so it flows through
 ## the same sequenced CommandQueue as every other action. The button's state is
 ## not its own: it OBSERVES the model, so it also follows a toggle that came
 ## from somewhere else (the Space key, a scripted command).
 func build_controls(parent: Container, controller: RobotController) -> void:
 	var button := Button.new()
 	button.toggle_mode = true
-	# No keyboard focus: Space already toggles the gripper through the
-	# controller, and a focused button would toggle it a second time.
 	button.focus_mode = Control.FOCUS_NONE
 	parent.add_child(button)
 
 	var model := _model
 	button.toggled.connect(func(pressed: bool) -> void:
-		controller.submit(SetGripperCommand.new(model, pressed))
+		controller.submit(SetGripperCommandModel.new(model, pressed))
 	)
 
 	# This lambda is connected to the model's own signal, so it must capture only

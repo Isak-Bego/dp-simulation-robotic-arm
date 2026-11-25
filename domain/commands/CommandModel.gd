@@ -1,9 +1,9 @@
 @abstract
-class_name Command
+class_name CommandModel
 extends RefCounted
 
 ## Encapsulates one arm operation so it can be created now and run later,
-## independently of the UI that created it (Command pattern). The control layer's
+## independently of the UI that created it (CommandModel pattern). The control layer's
 ## CommandQueue stores and runs these in order.
 ##
 ## Commands are target-based: start() sets a goal (a joint target angle, a
@@ -33,4 +33,4 @@ func drives(_model: Object) -> bool:
 
 ## Human-readable description for logging / the event log.
 func describe() -> String:
-	return "Command"
+	return "CommandModel"

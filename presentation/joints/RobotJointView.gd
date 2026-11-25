@@ -1,5 +1,5 @@
 @abstract
-class_name RobotJoint
+class_name RobotJointView
 extends Node3D
 
 ## Common interface for every joint that can sit in the arm chain (revolute,
@@ -13,10 +13,10 @@ extends Node3D
 
 ## Create and return the scene-free domain model for this joint, configured from
 ## this view's editor settings. The ArmModel takes ownership of it.
-@abstract func create_model() -> Joint
+@abstract func create_model() -> JointModel
 
 ## Bind this view to the (now arm-owned) model so it re-renders on change.
-@abstract func bind(model: Joint) -> void
+@abstract func bind(model: JointModel) -> void
 
 ## The domain model backing this joint.
-@abstract func get_model() -> Joint
+@abstract func get_model() -> JointModel

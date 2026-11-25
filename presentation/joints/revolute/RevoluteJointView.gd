@@ -1,9 +1,9 @@
-class_name RevoluteRobotJoint
-extends RobotJoint
+class_name RevoluteJointView
+extends RobotJointView
 
 ## Presentation-layer view for a single revolute joint.
 ##
-## It owns no state. It creates a `RevoluteJoint` from its editor configuration
+## It owns no state. It creates a `RevoluteJointModel` from its editor configuration
 ## (`create_model`); the ArmModel takes ownership, and this view OBSERVES the
 ## model's `changed` signal and re-renders - it never decides the angle itself.
 ##
@@ -16,7 +16,7 @@ extends RobotJoint
 @export var rotation_speed_deg: float = 120.0
 @export var initial_angle_deg: float = 0.0
 
-var _model: RevoluteJoint
+var _model: RevoluteJointModel
 var rest_basis: Basis
 
 
@@ -25,8 +25,8 @@ func _ready() -> void:
 	rest_basis = basis
 
 
-func create_model() -> Joint:
-	_model = RevoluteJoint.new()
+func create_model() -> JointModel:
+	_model = RevoluteJointModel.new()
 	_model.name = String(name)
 	_model.configure(
 		rotation_axis,
@@ -37,18 +37,18 @@ func create_model() -> Joint:
 	return _model
 
 
-func bind(model: Joint) -> void:
-	_model = model as RevoluteJoint
+func bind(model: JointModel) -> void:
+	_model = model as RevoluteJointModel
 	_model.changed.connect(_render)
 	_render()
 
 
-func get_model() -> Joint:
+func get_model() -> JointModel:
 	return _model
 
 
 ## Convenience: the revolute domain model this view renders.
-func model() -> RevoluteJoint:
+func model() -> RevoluteJointModel:
 	return _model
 
 

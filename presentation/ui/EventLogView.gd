@@ -1,11 +1,12 @@
+class_name EventLogView
 extends CanvasLayer
 
 ## Presentation-layer event log. It OBSERVES domain and control events and prints
-## them, demonstrating the push model end-to-end: it subscribes to every Sensor
+## them, demonstrating the push model end-to-end: it subscribes to every SensorModel
 ## of the arm (Observer) and to the CommandQueue's start/finish signals, and
 ## never polls anything. New sensors or command types show up here with no
-## change to this script: a sensor reports through `Sensor.triggered`, a command
-## through `Command.describe()`.
+## change to this script: a sensor reports through `SensorModel.triggered`, a command
+## through `CommandModel.describe()`.
 
 const MAX_LINES := 8
 
@@ -17,7 +18,7 @@ func _ready() -> void:
 	# Wait one frame so the robot scene has built the arm and its controller.
 	await get_tree().process_frame
 	_build_ui()
-	var controller := RobotScene.find_controller(self)
+	var controller := RobotSceneView.find_controller(self)
 	if controller == null:
 		_log("(not connected: no controller)")
 		return
@@ -34,11 +35,11 @@ func _connect_sources(controller: RobotController) -> void:
 		sensor.triggered.connect(_on_sensor_triggered)
 
 
-func _on_command_started(command: Command) -> void:
+func _on_command_started(command: CommandModel) -> void:
 	_log("> " + command.describe())
 
 
-func _on_command_finished(command: Command) -> void:
+func _on_command_finished(command: CommandModel) -> void:
 	_log("  done: " + command.describe())
 
 

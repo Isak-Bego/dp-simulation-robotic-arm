@@ -1,5 +1,5 @@
-class_name SetGripperCommand
-extends Command
+class_name SetGripperCommandModel
+extends CommandModel
 
 ## Open or close the effector. Sets the target and is done once the effector has
 ## finished moving into the state THIS command asked for.

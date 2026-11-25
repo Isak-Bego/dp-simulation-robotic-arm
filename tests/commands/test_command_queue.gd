@@ -1,12 +1,12 @@
 extends GdUnitTestSuite
 
-## Unit tests for the Command pattern and the sequenced CommandQueue
+## Unit tests for the CommandModel pattern and the sequenced CommandQueue
 ## (domain + control).
 
 
 ## A controllable stand-in command, so sequencing can be tested without any real
 ## joint physics: we decide exactly when it reports "done".
-class StubCommand extends Command:
+class StubCommand extends CommandModel:
 	var was_started := false
 	var done := false
 	func start() -> void:
@@ -17,15 +17,15 @@ class StubCommand extends Command:
 		return "stub"
 
 
-func _joint() -> RevoluteJoint:
-	var joint := RevoluteJoint.new()
+func _joint() -> RevoluteJointModel:
+	var joint := RevoluteJointModel.new()
 	joint.configure(Vector3(0, 0, 1), -90, 90, 120, 0)
 	return joint
 
 
 func test_rotate_joint_command_sets_target_and_reaches_it() -> void:
 	var joint := _joint()
-	var command := RotateJointCommand.new(joint, 45)
+	var command := RotateJointCommandModel.new(joint, 45)
 	command.start()
 	assert_bool(command.is_done()).is_false()  # target set, not yet moved
 	joint.advance(1.0)                          # 120 deg budget >> 45
@@ -35,14 +35,14 @@ func test_rotate_joint_command_sets_target_and_reaches_it() -> void:
 
 func test_rotate_joint_command_respects_joint_limits() -> void:
 	var joint := _joint()
-	RotateJointCommand.new(joint, 200).start()  # target clamped by the joint to 90.
+	RotateJointCommandModel.new(joint, 200).start()  # target clamped by the joint to 90.
 	joint.advance(10.0)
 	assert_float(joint.get_angle()).is_equal(90.0)
 
 
 func test_rotate_joint_command_beyond_limit_is_done_at_the_limit() -> void:
 	var joint := _joint()
-	var command := RotateJointCommand.new(joint, 200)  # reachable goal is 90
+	var command := RotateJointCommandModel.new(joint, 200)  # reachable goal is 90
 	command.start()
 	joint.advance(10.0)
 	assert_bool(command.is_done()).is_true()
@@ -52,7 +52,7 @@ func test_rotate_joint_command_is_not_done_when_joint_stops_elsewhere() -> void:
 	# Regression: "done" used to mean "the joint stopped", so a command was
 	# reported finished even after something else had redirected the joint.
 	var joint := _joint()
-	var command := RotateJointCommand.new(joint, 45)
+	var command := RotateJointCommandModel.new(joint, 45)
 	command.start()
 	joint.set_target(-30)  # something else redirects the joint...
 	joint.advance(10.0)    # ...and it comes to rest there
@@ -63,13 +63,13 @@ func test_rotate_joint_command_is_not_done_when_joint_stops_elsewhere() -> void:
 func test_rotate_joint_command_describes_its_joint() -> void:
 	var joint := _joint()
 	joint.name = "elbow"
-	assert_str(RotateJointCommand.new(joint, 45).describe()).is_equal("RotateJoint elbow -> 45.0 deg")
+	assert_str(RotateJointCommandModel.new(joint, 45).describe()).is_equal("RotateJoint elbow -> 45.0 deg")
 
 
 func test_set_gripper_command_is_done_only_in_the_requested_state() -> void:
 	var gripper := ParallelGripperModel.new()
 	gripper.configure(1.0)
-	var close := SetGripperCommand.new(gripper, true)
+	var close := SetGripperCommandModel.new(gripper, true)
 	assert_bool(close.is_done()).is_false()  # not even started: gripper is open
 	close.start()
 	gripper.advance(0.5)
@@ -87,12 +87,12 @@ func test_commands_report_which_model_they_drive() -> void:
 	var other_joint := _joint()
 	var gripper := ParallelGripperModel.new()
 
-	var rotate := RotateJointCommand.new(joint, 45)
+	var rotate := RotateJointCommandModel.new(joint, 45)
 	assert_bool(rotate.drives(joint)).is_true()
 	assert_bool(rotate.drives(other_joint)).is_false()
 	assert_bool(rotate.drives(gripper)).is_false()
 
-	var grip := SetGripperCommand.new(gripper, true)
+	var grip := SetGripperCommandModel.new(gripper, true)
 	assert_bool(grip.drives(gripper)).is_true()
 	assert_bool(grip.drives(joint)).is_false()
 
@@ -103,7 +103,7 @@ func test_queue_is_driving_a_model_only_while_its_command_runs() -> void:
 	var queue := CommandQueue.new()
 	var joint := _joint()
 	var other_joint := _joint()
-	queue.enqueue(RotateJointCommand.new(joint, 45))
+	queue.enqueue(RotateJointCommandModel.new(joint, 45))
 
 	assert_bool(queue.is_driving(joint)).is_false()  # queued, not started
 
@@ -119,10 +119,10 @@ func test_queue_is_driving_a_model_only_while_its_command_runs() -> void:
 func test_set_gripper_command_grips_and_releases() -> void:
 	var gripper := ParallelGripperModel.new()
 	gripper.configure(100.0)
-	SetGripperCommand.new(gripper, true).start()
+	SetGripperCommandModel.new(gripper, true).start()
 	assert_float(gripper.target_closure).is_equal(1.0)
 	assert_bool(gripper.is_gripping()).is_true()
-	SetGripperCommand.new(gripper, false).start()
+	SetGripperCommandModel.new(gripper, false).start()
 	assert_float(gripper.target_closure).is_equal(0.0)
 
 
@@ -133,8 +133,8 @@ func test_queue_runs_commands_in_order_one_at_a_time() -> void:
 
 	var started: Array = []
 	var finished: Array = []
-	queue.command_started.connect(func(c: Command) -> void: started.append(c))
-	queue.command_finished.connect(func(c: Command) -> void: finished.append(c))
+	queue.command_started.connect(func(c: CommandModel) -> void: started.append(c))
+	queue.command_finished.connect(func(c: CommandModel) -> void: finished.append(c))
 
 	queue.enqueue(first)
 	queue.enqueue(second)

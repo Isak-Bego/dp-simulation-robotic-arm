@@ -1,5 +1,5 @@
 @abstract
-class_name Sensor
+class_name SensorModel
 extends RefCounted
 
 ## Observer-pattern base: a sensor watches some domain state and reports when

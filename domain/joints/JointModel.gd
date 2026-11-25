@@ -1,12 +1,12 @@
 @abstract
-class_name Joint
+class_name JointModel
 extends RefCounted
 
 ## Scene-free behaviour of one link in the arm (revolute, prismatic, ...).
-## Domain-layer counterpart to the presentation-layer `RobotJoint` node: it holds
+## Domain-layer counterpart to the presentation-layer `RobotJointView` node: it holds
 ## the joint's state and advances it over time, with no Node/scene dependency.
 ##
-## Kinematics never reads a concrete joint's fields: it asks for
+## KinematicsModel never reads a concrete joint's fields: it asks for
 ## `local_transform()`, so a new joint kind only has to provide that.
 
 ## Emitted whenever the joint's state changes, so the view and sensors can react

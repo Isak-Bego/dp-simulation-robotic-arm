@@ -1,5 +1,5 @@
-class_name ForwardKinematics
-extends Kinematics
+class_name ForwardKinematicsModel
+extends KinematicsModel
 
 ## Computes the end-effector transform by composing the chain from base to tip:
 ## for each joint, translate by its segment offset, then apply the joint's own

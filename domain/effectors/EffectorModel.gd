@@ -4,11 +4,11 @@ extends RefCounted
 
 ## Scene-free behaviour of a tool mounted on the tip of the arm (parallel
 ## gripper, suction cup, ...). This is the domain-layer counterpart to the
-## presentation-layer `EndEffector` node: it holds the tool's state and advances
+## presentation-layer `EndEffectorView` node: it holds the tool's state and advances
 ## it over time, with no Node/scene dependency, so it can be unit-tested
-## headlessly - exactly like `RevoluteJoint` does for a joint.
+## headlessly - exactly like `RevoluteJointModel` does for a joint.
 ##
-## The matching view (e.g. `ParallelGripper`) creates one of these, the ArmModel
+## The matching view (e.g. `ParallelGripperView`) creates one of these, the ArmModel
 ## owns it, and the view only turns its state into visible geometry.
 
 ## Emitted whenever the effector's state or its target changes, so observers

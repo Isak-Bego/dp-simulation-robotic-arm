@@ -1,5 +1,5 @@
 @abstract
-class_name EndEffector
+class_name EndEffectorView
 extends Node3D
 
 ## Common interface for every tool that can be mounted on the tip of the arm

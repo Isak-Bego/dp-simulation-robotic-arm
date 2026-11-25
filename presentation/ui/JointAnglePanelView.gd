@@ -1,6 +1,7 @@
+class_name JointAnglePanelView
 extends CanvasLayer
 
-## UI overlay that lists every RobotJoint in the scene, shows its current angle
+## UI overlay that lists every RobotJointView in the scene, shows its current angle
 ## live and lets you set each angle with a slider. It auto-discovers joints, so
 ## any joint added later appears automatically. Below the joints it shows where
 ## the tool tip is, as computed by the arm's kinematics strategy.
@@ -14,9 +15,7 @@ extends CanvasLayer
 ## A drag produces ONE command, when the handle is released. Submitting on every
 ## intermediate value would queue dozens of moves that then replay one by one.
 ##
-## The controls take no keyboard focus: the arrow keys and Space already drive
-## the arm through the controller, and a focused slider or button would react to
-## the same key press a second time.
+## The controls take no keyboard focus, so key presses never fight the sliders.
 
 # The controller this panel belongs to. Commands are handed to its submit().
 var _controller: RobotController = null
@@ -27,16 +26,16 @@ func _ready() -> void:
 	# view to its model before we read angles/limits to build the sliders.
 	await get_tree().process_frame
 
-	_controller = RobotScene.find_controller(self)
+	_controller = RobotSceneView.find_controller(self)
 	if _controller == null:
 		return
 	# The views live in the robot scene this panel was saved in (its owner).
-	var joints := RobotScene.collect_joints(owner)
-	var effector := RobotScene.find_end_effector(owner)
+	var joints := RobotSceneView.collect_joints(owner)
+	var effector := RobotSceneView.find_end_effector(owner)
 	_build_ui(joints, effector)
 
 
-func _build_ui(joints: Array, effector: EndEffector) -> void:
+func _build_ui(joints: Array, effector: EndEffectorView) -> void:
 	var panel := PanelContainer.new()
 	panel.anchor_left = 0.0
 	panel.anchor_top = 0.0
@@ -63,12 +62,12 @@ func _build_ui(joints: Array, effector: EndEffector) -> void:
 
 	if joints.is_empty():
 		var empty := Label.new()
-		empty.text = "No RobotJoint nodes found."
+		empty.text = "No RobotJointView nodes found."
 		vbox.add_child(empty)
 		return
 
 	for joint in joints:
-		if joint is RevoluteRobotJoint:
+		if joint is RevoluteJointView:
 			_add_joint_row(vbox, joint)
 
 	_add_tip_readout(vbox, joints)
@@ -85,7 +84,7 @@ func _build_ui(joints: Array, effector: EndEffector) -> void:
 func _add_tip_readout(parent: VBoxContainer, joints: Array) -> void:
 	var label := Label.new()
 	parent.add_child(label)
-	for joint: RobotJoint in joints:
+	for joint: RobotJointView in joints:
 		joint.get_model().changed.connect(_refresh_tip.bind(label))
 	_refresh_tip(label)
 
@@ -95,7 +94,7 @@ func _refresh_tip(label: Label) -> void:
 	label.text = "Tip position: (%.2f, %.2f, %.2f)" % [tip.x, tip.y, tip.z]
 
 
-func _add_joint_row(parent: VBoxContainer, joint: RevoluteRobotJoint) -> void:
+func _add_joint_row(parent: VBoxContainer, joint: RevoluteJointView) -> void:
 	var row_box := VBoxContainer.new()
 	row_box.add_theme_constant_override("separation", 2)
 	parent.add_child(row_box)
@@ -138,7 +137,7 @@ func _add_joint_row(parent: VBoxContainer, joint: RevoluteRobotJoint) -> void:
 		if dragging[0]:
 			value_label.text = "-> %.1f°" % new_value
 		else:
-			_controller.submit(RotateJointCommand.new(model, new_value))
+			_controller.submit(RotateJointCommandModel.new(model, new_value))
 	)
 
 	# Releasing the handle commits the drag as a single command. The row then
@@ -146,7 +145,7 @@ func _add_joint_row(parent: VBoxContainer, joint: RevoluteRobotJoint) -> void:
 	slider.drag_ended.connect(func(value_changed: bool) -> void:
 		dragging[0] = false
 		if value_changed:
-			_controller.submit(RotateJointCommand.new(model, slider.value))
+			_controller.submit(RotateJointCommandModel.new(model, slider.value))
 		_refresh_row(joint, value_label, slider, dragging)
 	)
 
@@ -157,7 +156,7 @@ func _add_joint_row(parent: VBoxContainer, joint: RevoluteRobotJoint) -> void:
 	model.changed.connect(_refresh_row.bind(joint, value_label, slider, dragging))
 
 
-func _refresh_row(joint: RevoluteRobotJoint, value_label: Label, slider: HSlider, dragging: Array) -> void:
+func _refresh_row(joint: RevoluteJointView, value_label: Label, slider: HSlider, dragging: Array) -> void:
 	if dragging[0]:
 		return
 	value_label.text = "%.1f°" % joint.get_angle()

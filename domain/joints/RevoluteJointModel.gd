@@ -1,11 +1,11 @@
-class_name RevoluteJoint
-extends Joint
+class_name RevoluteJointModel
+extends JointModel
 
 ## Scene-free description of a single revolute (rotating) joint (domain layer).
 ##
 ## It owns the revolute-specific state (axis, limits, speed, current and target
 ## angle). Placement in the chain (`segment_offset`) and the common joint
-## contract live on `Joint`. The matching view (`RevoluteRobotJoint`) creates
+## contract live on `JointModel`. The matching view (`RevoluteJointView`) creates
 ## one of these and only renders it.
 ##
 ## Motion is target-based: callers set a target angle and the joint eases its
@@ -37,12 +37,12 @@ func configure(
 	initial_angle: float = 0.0
 ) -> void:
 	if axis.is_zero_approx():
-		push_error("RevoluteJoint '%s': rotation axis must be non-zero; keeping %s." % [name, rotation_axis])
+		push_error("RevoluteJointModel '%s': rotation axis must be non-zero; keeping %s." % [name, rotation_axis])
 	else:
 		rotation_axis = axis.normalized()
 
 	if min_angle > max_angle:
-		push_error("RevoluteJoint '%s': min angle %.1f is above max angle %.1f; swapping them." % [name, min_angle, max_angle])
+		push_error("RevoluteJointModel '%s': min angle %.1f is above max angle %.1f; swapping them." % [name, min_angle, max_angle])
 		var swapped := min_angle
 		min_angle = max_angle
 		max_angle = swapped
@@ -50,7 +50,7 @@ func configure(
 	max_angle_deg = minf(360.0, max_angle)
 
 	if speed <= 0.0:
-		push_error("RevoluteJoint '%s': speed must be positive (got %.1f); using %.1f." % [name, speed, DEFAULT_SPEED_DEG])
+		push_error("RevoluteJointModel '%s': speed must be positive (got %.1f); using %.1f." % [name, speed, DEFAULT_SPEED_DEG])
 		speed = DEFAULT_SPEED_DEG
 	rotation_speed_deg = speed
 
@@ -108,7 +108,7 @@ func get_angle() -> float:
 	return current_angle_deg
 
 
-## How this joint transforms the chain at its current angle. Kinematics composes
+## How this joint transforms the chain at its current angle. KinematicsModel composes
 ## the arm purely from `segment_offset` + this transform, so it never needs to
 ## know a joint is revolute.
 func local_transform() -> Transform3D:

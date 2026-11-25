@@ -1,18 +1,17 @@
-class_name JointLimitSensor
-extends Sensor
+class_name JointLimitSensorModel
+extends SensorModel
 
 ## Reports when a joint reaches one of its angular limits, and again when it
 ## leaves. Edge-triggered: it only fires on the transition, not continuously.
 ##
 ## It subscribes to the joint's `changed` signal, so it reacts automatically to
-## any angle change - whether driven by a command, the UI or the keyboard - with
-## no polling.
+## any angle change - whether driven by a command or the UI - with no polling.
 
-var _joint: RevoluteJoint
+var _joint: RevoluteJointModel
 var _was_at_limit: bool = false
 
 
-func _init(joint: RevoluteJoint) -> void:
+func _init(joint: RevoluteJointModel) -> void:
 	_joint = joint
 	_joint.changed.connect(_evaluate)
 	_evaluate()

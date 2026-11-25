@@ -1,7 +1,7 @@
 class_name CommandQueue
 extends RefCounted
 
-## Stores commands and runs them one at a time, in order (Command pattern,
+## Stores commands and runs them one at a time, in order (CommandModel pattern,
 ## control layer). This is time-sequenced: a command is started, then the queue
 ## waits until that command reports `is_done()` (its motion has finished) before
 ## starting the next one. The caller drives it by calling `update()` once per
@@ -12,14 +12,14 @@ extends RefCounted
 ## special machinery here: the joint/effector ease toward their targets during
 ## advance(), and `is_done()` just checks whether they have arrived.
 
-signal command_started(command: Command)   # a command has just been started
-signal command_finished(command: Command)  # a command's motion has completed
+signal command_started(command: CommandModel)   # a command has just been started
+signal command_finished(command: CommandModel)  # a command's motion has completed
 
-var _queue: Array[Command] = []
-var _current: Command = null
+var _queue: Array[CommandModel] = []
+var _current: CommandModel = null
 
 
-func enqueue(command: Command) -> void:
+func enqueue(command: CommandModel) -> void:
 	_queue.append(command)
 
 

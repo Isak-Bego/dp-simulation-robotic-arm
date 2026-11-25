@@ -5,7 +5,7 @@ extends EffectorModel
 ##
 ## `closure` is normalised: 0.0 = fully open, 1.0 = fully closed. How that maps
 ## to actual finger positions is a presentation concern and lives in the
-## `ParallelGripper` view; this model only knows the closure value, the target
+## `ParallelGripperView` view; this model only knows the closure value, the target
 ## it is moving toward, and how fast it closes (closure units per second).
 
 const DEFAULT_CLOSING_SPEED := 1.5
