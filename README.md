@@ -132,11 +132,12 @@ State objects emit signals instead of being polled:
 - `RevoluteJointModel` / `ParallelGripperModel` emit `changed` whenever their value
   or their target changes → the views re-render.
 - Every `SensorModel` reports through one signal, `triggered(message)`.
-  `JointLimitSensorModel` subscribes to a joint's `changed` signal and triggers when
-  the joint reaches or leaves a limit.
-- `EventLogView` subscribes to every sensor of the arm through that one signal (and
-  to the queue's `command_started` / `command_finished`), so a new kind of
-  sensor shows up in the log with no change to it.
+  Sensors are attached by the part they watch (`RevoluteJointModel` adds its
+  own limit sensor), not by the arm; that part calls `evaluate()` on state
+  change so the sensor never connects back (avoids a RefCounted cycle).
+- `EventLogView` walks each joint's and effector's `sensors` (and the queue's
+  `command_started` / `command_finished`), so a new kind of sensor shows up in
+  the log with no change to it.
 - `JointAnglePanelView` subscribes to the joints' `changed`. There is **no per-frame
   polling**.
 - The gripper button observes the gripper model too, so it follows a toggle
@@ -194,9 +195,10 @@ The layering is designed so new types need minimal, localized changes:
   `create_model()` / `bind()` and, if it has controls, override
   `build_controls()` — the UI panel picks them up automatically. Put the view
   under `presentation/effectors/<kind>/`.
-- **New sensor** — subclass `SensorModel`, connect to the model signal you care
-  about in the constructor and emit `triggered(message)`. Add it to the arm's
-  `sensors`; the event log picks it up with no edits.
+- **New sensor** — subclass `SensorModel`, implement `evaluate()`, emit
+  `triggered(message)` when the condition edges. Attach it on the joint or
+  effector via `add_sensor()` (or in that part's `_init`); the event log picks
+  it up with no edits.
 - **New command** — subclass `CommandModel` and implement `start()`. If it takes
   time, override `is_done()` to compare the model with the goal the command
   set, and override `drives()` to name the model it moves so jogging cannot
@@ -225,7 +227,7 @@ Test suites:
 | --- | --- |
 | `tests/joints/test_revolute_joint.gd` | Limits, clamping, target-based motion, jogging, signals, configuration validation |
 | `tests/kinematics/test_forward_kinematics.gd` | Forward-kinematics composition |
-| `tests/arm/test_arm_model.gd` | The `ArmModel` aggregate, its sensors, `advance()`, and that the arm is freed when released |
+| `tests/arm/test_arm_model.gd` | The `ArmModel` aggregate, per-joint sensors, `advance()`, and that the arm is freed when released |
 | `tests/commands/test_command_queue.gd` | Commands done only at their own goal, `drives()`, sequenced queue ordering |
 | `tests/sensors/test_joint_limit_sensor.gd` | Event-driven limit detection, reported through `SensorModel.triggered` |
 | `tests/control/test_robot_controller.gd` | **The controller, no scene**: submit, jogging, command priority over jogging, gripper toggle |
@@ -247,18 +249,18 @@ domain/                 # *Model — scene-free state + rules
   effectors/            EffectorModel.gd, ParallelGripperModel.gd
   kinematics/           KinematicsModel.gd, ForwardKinematicsModel.gd
   commands/             CommandModel.gd, RotateJointCommandModel.gd,
-                        SetGripperCommandModel.gd
+						SetGripperCommandModel.gd
   sensors/              SensorModel.gd, JointLimitSensorModel.gd
 control/                # orchestration (no Model/View suffix)
   RobotController.gd, CommandQueue.gd
 presentation/           # *View — Godot nodes; own no state
   RobotSceneView.gd     # script on the root of robot.tscn
   joints/
-    RobotJointView.gd
-    revolute/           RevoluteJointView.gd + joint scenes
+	RobotJointView.gd
+	revolute/           RevoluteJointView.gd + joint scenes
   effectors/
-    EndEffectorView.gd
-    parallel_gripper/   ParallelGripperView.gd + scene
+	EndEffectorView.gd
+	parallel_gripper/   ParallelGripperView.gd + scene
   ui/                   JointAnglePanelView.gd, EventLogView.gd
 tests/                  # mirrors domain / control / presentation
 robot.tscn              # main scene

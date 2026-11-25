@@ -23,18 +23,17 @@ func test_add_joint_stores_segment_offset_on_joint() -> void:
 	assert_vector(arm.joints[0].segment_offset).is_equal(Vector3(0, 1, 0))
 
 
-func test_add_joint_gives_the_joint_a_limit_sensor() -> void:
-	var arm := ArmModel.new()
+func test_revolute_joint_attaches_its_own_limit_sensor() -> void:
+	# Sensors belong on the joint, not the arm: a revolute joint brings its
+	# limit sensor with it before it is ever added to an arm.
 	var shoulder := _make_joint(Vector3(0, 0, 1), 0)
 	shoulder.name = "shoulder"
-	arm.add_joint(shoulder)
-	arm.add_joint(_make_joint(Vector3(0, 0, 1), 0))
-	assert_int(arm.sensors.size()).is_equal(2)
+	assert_int(shoulder.sensors.size()).is_equal(1)
 
 	var messages: Array[String] = []
-	arm.sensors[0].triggered.connect(func(message: String) -> void: messages.append(message))
+	shoulder.sensors[0].triggered.connect(func(message: String) -> void: messages.append(message))
 	shoulder.set_target(360)
-	arm.advance(10.0)
+	shoulder.advance(10.0)
 	assert_array(messages).is_equal(["shoulder at max limit"])
 
 

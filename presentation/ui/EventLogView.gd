@@ -2,11 +2,11 @@ class_name EventLogView
 extends CanvasLayer
 
 ## Presentation-layer event log. It OBSERVES domain and control events and prints
-## them, demonstrating the push model end-to-end: it subscribes to every SensorModel
-## of the arm (Observer) and to the CommandQueue's start/finish signals, and
-## never polls anything. New sensors or command types show up here with no
-## change to this script: a sensor reports through `SensorModel.triggered`, a command
-## through `CommandModel.describe()`.
+## them, demonstrating the push model end-to-end: it subscribes to every
+## SensorModel on the arm's joints and effector (Observer) and to the
+## CommandQueue's start/finish signals, and never polls anything. New sensors
+## or command types show up here with no change to this script: a sensor
+## reports through `SensorModel.triggered`, a command through `CommandModel.describe()`.
 
 const MAX_LINES := 8
 
@@ -25,14 +25,19 @@ func _ready() -> void:
 	_connect_sources(controller)
 
 
-## Subscribe to the controller's queue and the arm's sensors. The handlers are
-## methods of this node (not lambdas), so Godot drops the connections when the
-## log is freed while the queue and sensors live on.
+## Subscribe to the controller's queue and each part's sensors. The handlers
+## are methods of this node (not lambdas), so Godot drops the connections when
+## the log is freed while the queue and sensors live on.
 func _connect_sources(controller: RobotController) -> void:
 	controller.queue().command_started.connect(_on_command_started)
 	controller.queue().command_finished.connect(_on_command_finished)
-	for sensor in controller.arm().sensors:
-		sensor.triggered.connect(_on_sensor_triggered)
+	var arm := controller.arm()
+	for joint in arm.joints:
+		for sensor in joint.sensors:
+			sensor.triggered.connect(_on_sensor_triggered)
+	if arm.effector != null:
+		for sensor in arm.effector.sensors:
+			sensor.triggered.connect(_on_sensor_triggered)
 
 
 func _on_command_started(command: CommandModel) -> void:

@@ -143,7 +143,9 @@ func test_views_are_bound_to_the_arm_models() -> void:
 	assert_object(_joint_view("YJointPivot/ZJointPivot1/ZJointPivot2").model()).is_same(_arm().joints[2])
 	assert_str(_arm().joints[1].name).is_equal("ZJointPivot1")
 	assert_object(_arm().effector).is_not_null()
-	assert_int(_arm().sensors.size()).is_equal(3)
+	assert_int(_arm().joints[0].sensors.size()).is_equal(1)
+	assert_int(_arm().joints[1].sensors.size()).is_equal(1)
+	assert_int(_arm().joints[2].sensors.size()).is_equal(1)
 
 
 func test_kinematics_matches_the_drawn_scene_before_and_after_a_move() -> void:

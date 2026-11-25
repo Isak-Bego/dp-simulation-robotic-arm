@@ -25,6 +25,10 @@ var current_angle_deg: float = 0.0
 var target_angle_deg: float = 0.0
 
 
+func _init() -> void:
+	add_sensor(JointLimitSensorModel.new(self))
+
+
 ## Apply a configuration. Invalid values are reported with push_error and
 ## replaced by safe ones, so a mis-set Inspector field is loud but can never
 ## leave a joint that is unable to reach its target (which would stall the
@@ -63,7 +67,7 @@ func configure(
 func set_angle(requested_angle_deg: float) -> void:
 	current_angle_deg = _clamp(requested_angle_deg)
 	target_angle_deg = current_angle_deg
-	changed.emit()
+	_notify_changed()
 
 
 ## Ask the joint to ease toward an absolute angle over time (see `advance`).
@@ -72,7 +76,7 @@ func set_target(requested_angle_deg: float) -> void:
 	if is_equal_approx(clamped, target_angle_deg):
 		return
 	target_angle_deg = clamped
-	changed.emit()
+	_notify_changed()
 
 
 ## Live jogging: push the target one step further in `direction` (-1..1), by as
@@ -97,7 +101,7 @@ func advance(delta: float) -> void:
 		current_angle_deg,
 		target_angle_deg,
 		rotation_speed_deg * delta)
-	changed.emit()
+	_notify_changed()
 
 
 func is_moving() -> bool:

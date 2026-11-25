@@ -16,6 +16,23 @@ extends RefCounted
 ## same rule.
 signal changed
 
+## Sensors attached to this effector. Concrete kinds add their own; the arm
+## never does.
+var sensors: Array[SensorModel] = []
+
+
+## Attach a sensor that watches this effector and sync it to the current state.
+func add_sensor(sensor: SensorModel) -> void:
+	sensors.append(sensor)
+	sensor.evaluate()
+
+
+## Emit `changed` for external observers, then let attached sensors re-check.
+func _notify_changed() -> void:
+	changed.emit()
+	for sensor in sensors:
+		sensor.evaluate()
+
 
 ## Begin engaging the tool (close fingers, switch on suction, ...).
 @abstract func grip() -> void

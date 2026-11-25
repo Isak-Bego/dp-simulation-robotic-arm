@@ -80,12 +80,12 @@ static func build_arm_model(root: Node) -> ArmModel:
 	var arm := ArmModel.new()
 	var parent: Node = root
 
-	for view in collect_joints(root):
-		_check_link(view, parent)
-		var joint := view.create_model()
-		arm.add_joint(joint, view.position)
-		view.bind(joint)
-		parent = view
+	for joint_view in collect_joints(root):
+		_check_link(joint_view, parent)
+		var joint := joint_view.create_model()
+		arm.add_joint(joint, joint_view.position)
+		joint_view.bind(joint)
+		parent = joint_view
 
 	var effector_view := find_end_effector(root)
 	if effector_view != null:

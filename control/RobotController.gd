@@ -26,7 +26,7 @@ func submit(command: CommandModel) -> void:
 	_queue.enqueue(command)
 
 
-## The authoritative model, for reading (joints, sensors, end-effector transform).
+## The authoritative model, for reading (joints, effectors, end-effector transform).
 func arm() -> ArmModel:
 	return _arm
 

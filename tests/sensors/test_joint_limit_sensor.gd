@@ -2,9 +2,10 @@ extends GdUnitTestSuite
 
 ## Unit tests for the JointLimitSensorModel (Observer pattern, domain layer).
 ##
-## The sensor is event-driven: it subscribes to the joint's `changed` signal in
-## its constructor, so simply moving the joint triggers it - no polling. It
-## reports through the one signal every SensorModel has, `triggered(message)`.
+## The sensor is attached by the revolute joint itself. Moving the joint
+## notifies that sensor through `evaluate()` — no polling, no reverse signal
+## connection. It reports through the one signal every SensorModel has,
+## `triggered(message)`.
 
 
 func _joint() -> RevoluteJointModel:
@@ -27,7 +28,7 @@ func _messages_of(sensor: SensorModel) -> Array[String]:
 
 func test_reports_reaching_the_max_limit() -> void:
 	var joint := _joint()
-	var sensor := JointLimitSensorModel.new(joint)
+	var sensor := joint.sensors[0]
 	var messages := _messages_of(sensor)
 
 	joint.set_angle(90)
@@ -37,7 +38,7 @@ func test_reports_reaching_the_max_limit() -> void:
 
 func test_reports_reaching_the_min_limit() -> void:
 	var joint := _joint()
-	var sensor := JointLimitSensorModel.new(joint)
+	var sensor := joint.sensors[0]
 	var messages := _messages_of(sensor)
 
 	joint.set_angle(-90)
@@ -47,7 +48,7 @@ func test_reports_reaching_the_min_limit() -> void:
 
 func test_does_not_report_again_while_staying_at_limit() -> void:
 	var joint := _joint()
-	var sensor := JointLimitSensorModel.new(joint)
+	var sensor := joint.sensors[0]
 	var messages := _messages_of(sensor)
 
 	joint.set_angle(90)
@@ -58,7 +59,7 @@ func test_does_not_report_again_while_staying_at_limit() -> void:
 
 func test_reports_leaving_the_limit() -> void:
 	var joint := _joint()
-	var sensor := JointLimitSensorModel.new(joint)
+	var sensor := joint.sensors[0]
 	var messages := _messages_of(sensor)
 
 	joint.set_angle(90)  # enters the limit
@@ -71,7 +72,7 @@ func test_reports_a_limit_reached_by_easing_toward_a_target() -> void:
 	# The way it happens in the running app: a target is set and the joint
 	# arrives over several steps. Only the arrival is an event.
 	var joint := _joint()
-	var sensor := JointLimitSensorModel.new(joint)
+	var sensor := joint.sensors[0]
 	var messages := _messages_of(sensor)
 
 	joint.set_target(500)  # clamped to 90

@@ -30,7 +30,7 @@ func set_target_closure(value: float) -> void:
 	if is_equal_approx(clamped, target_closure):
 		return
 	target_closure = clamped
-	changed.emit()
+	_notify_changed()
 
 
 func grip() -> void:
@@ -53,4 +53,4 @@ func advance(delta: float) -> void:
 	var previous := closure
 	closure = move_toward(closure, target_closure, closing_speed * delta)
 	if not is_equal_approx(closure, previous):
-		changed.emit()
+		_notify_changed()
