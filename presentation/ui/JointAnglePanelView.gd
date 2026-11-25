@@ -4,13 +4,14 @@ extends CanvasLayer
 ## UI overlay that lists every RobotJointView in the scene, shows its current angle
 ## live and lets you set each angle with a slider. It auto-discovers joints, so
 ## any joint added later appears automatically. Below the joints it shows where
-## the tool tip is, as computed by the arm's kinematics strategy.
+## the tool tip is, as computed by the arm's kinematics strategy, and — when the
+## tip is a parallel gripper — an open/close button.
 ##
-## It is fully OBSERVER-driven: each row and the tip readout subscribe to the
-## joint models' `changed` signal and refresh only when a model actually changes
-## - there is no per-frame polling. Slider edits are turned into
-## RotateJointCommands and submitted to the controller, so the UI is just
-## another command producer.
+## It is fully OBSERVER-driven: each row, the tip readout and the gripper button
+## subscribe to the models' `changed` signal and refresh only when a model
+## actually changes — there is no per-frame polling. Slider edits and the
+## gripper button are turned into commands and submitted to the controller, so
+## the UI is just another command producer.
 ##
 ## A drag produces ONE command, when the handle is released. Submitting on every
 ## intermediate value would queue dozens of moves that then replay one by one.
@@ -72,10 +73,10 @@ func _build_ui(joints: Array, effector: EndEffectorView) -> void:
 
 	_add_tip_readout(vbox, joints)
 
-	# Extensibility: the effector contributes its own controls, so a new tool
-	# type brings its UI with it and this panel needs no change.
-	if effector != null:
-		effector.build_controls(vbox, _controller)
+	# Same rule as joint rows: the panel knows the concrete tool kinds it can
+	# drive and builds their HUD here. The 3D effector view only renders.
+	if effector is ParallelGripperView:
+		_add_gripper_controls(vbox, effector.get_model() as ParallelGripperModel)
 
 
 ## Where the tool tip is, in the robot's own space. The panel does not compute
@@ -161,3 +162,29 @@ func _refresh_row(joint: RevoluteJointView, value_label: Label, slider: HSlider,
 		return
 	value_label.text = "%.1f°" % joint.get_angle()
 	slider.set_value_no_signal(joint.get_angle())
+
+
+## Open/close toggle for a parallel gripper. Pressing it submits a
+## SetGripperCommandModel so it flows through the same CommandQueue as every
+## other action. The button OBSERVES the model, so it also follows a toggle that
+## came from somewhere else (keyboard, a scripted command).
+func _add_gripper_controls(parent: Container, model: ParallelGripperModel) -> void:
+	var button := Button.new()
+	button.toggle_mode = true
+	button.focus_mode = Control.FOCUS_NONE
+	parent.add_child(button)
+
+	button.toggled.connect(func(pressed: bool) -> void:
+		_controller.submit(SetGripperCommandModel.new(model, pressed))
+	)
+
+	# Connected as a method of this panel (not a lambda that captures the model),
+	# so Godot drops the connection when the panel is freed.
+	model.changed.connect(_sync_gripper_button.bind(button))
+	_sync_gripper_button(button)
+
+
+func _sync_gripper_button(button: Button) -> void:
+	var gripping := _controller.arm().effector != null and _controller.arm().effector.is_gripping()
+	button.set_pressed_no_signal(gripping)
+	button.text = "Open gripper" if gripping else "Close gripper"

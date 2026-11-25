@@ -50,12 +50,14 @@ func configure(
 		var swapped := min_angle
 		min_angle = max_angle
 		max_angle = swapped
+
 	min_angle_deg = maxf(-360.0, min_angle)
 	max_angle_deg = minf(360.0, max_angle)
 
 	if speed <= 0.0:
 		push_error("RevoluteJointModel '%s': speed must be positive (got %.1f); using %.1f." % [name, speed, DEFAULT_SPEED_DEG])
 		speed = DEFAULT_SPEED_DEG
+		
 	rotation_speed_deg = speed
 
 	initial_angle_deg = initial_angle

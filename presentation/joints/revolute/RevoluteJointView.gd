@@ -39,6 +39,7 @@ func create_model() -> JointModel:
 
 func bind(model: JointModel) -> void:
 	_model = model as RevoluteJointModel
+	# Here we subscribe to observe the change signal that will cause a view rerender
 	_model.changed.connect(_render)
 	_render()
 

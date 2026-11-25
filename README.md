@@ -192,9 +192,9 @@ The layering is designed so new types need minimal, localized changes:
   its scene under `presentation/joints/<kind>/`. `ForwardKinematicsModel` and
   `RobotSceneView` need no change.
 - **New effector/tool** — subclass `EffectorModel` and `EndEffectorView`. Implement
-  `create_model()` / `bind()` and, if it has controls, override
-  `build_controls()` — the UI panel picks them up automatically. Put the view
-  under `presentation/effectors/<kind>/`.
+  `create_model()` / `bind()`. If it needs HUD, add a branch in
+  `JointAnglePanelView` (same pattern as joint rows). Put the view under
+  `presentation/effectors/<kind>/`.
 - **New sensor** — subclass `SensorModel`, implement `evaluate()`, emit
   `triggered(message)` when the condition edges. Attach it on the joint or
   effector via `add_sensor()` (or in that part's `_init`); the event log picks

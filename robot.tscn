@@ -34,25 +34,18 @@ transform = Transform3D(-0.6979453, 0.0005738576, 0.7161509, 0, 0.9999997, -0.00
 [node name="YJointPivot" parent="." unique_id=1533002382 instance=ExtResource("2_8rhti")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.86356556, 0)
 rotation_axis = Vector3(0, 1, 0)
-min_angle_deg = -360.0
-max_angle_deg = 360.0
-rotation_speed_deg = 120.0
 initial_angle_deg = 141.0
 
 [node name="ZJointPivot1" parent="YJointPivot" unique_id=2035275337 instance=ExtResource("3_8rhti")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.96227396, 0)
-rotation_axis = Vector3(0, 0, 1)
 min_angle_deg = -120.0
 max_angle_deg = 120.0
-rotation_speed_deg = 120.0
 initial_angle_deg = 48.0
 
 [node name="ZJointPivot2" parent="YJointPivot/ZJointPivot1" unique_id=710199338 instance=ExtResource("3_8rhti")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0051254034, 1.0519872, -0.0026439428)
-rotation_axis = Vector3(0, 0, 1)
 min_angle_deg = -90.0
 max_angle_deg = 90.0
-rotation_speed_deg = 120.0
 initial_angle_deg = 79.0
 
 [node name="ParallelGripperView" parent="YJointPivot/ZJointPivot1/ZJointPivot2" unique_id=692161044 instance=ExtResource("4_21bcp")]
