@@ -1,0 +1,15 @@
+[gd_scene format=3 uid="uid://cdn8jiaqd0gj1"]
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7mycd"]
+albedo_color = Color(1.8826746, 1.8826746, 1.7786828, 0.47100002)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_g5f68"]
+material = SubResource("StandardMaterial3D_7mycd")
+top_radius = 0.27
+bottom_radius = 0.27
+height = 3.0
+
+[node name="Rod" type="Node3D" unique_id=1160997240]
+
+[node name="link" type="MeshInstance3D" parent="." unique_id=1115031955]
+mesh = SubResource("CylinderMesh_g5f68")
