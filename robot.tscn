@@ -14,6 +14,7 @@ script = ExtResource("1_3vi8l")
 
 [node name="joint1" parent="." unique_id=935435547 instance=ExtResource("2_ru5oq")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
+rotation_axis = Vector3(0, 1, 0)
 
 [node name="joint2" parent="joint1" unique_id=1715924788 instance=ExtResource("3_7xofo")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
@@ -48,7 +49,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
 [node name="link1" parent="joint1" unique_id=1068009921 instance=ExtResource("4_yyxj1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
 
-[node name="Base2" parent="." unique_id=1269351575 instance=ExtResource("5_7xofo")]
+[node name="base" parent="." unique_id=1269351575 instance=ExtResource("5_7xofo")]
 transform = Transform3D(0.99999994, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
 
 [node name="EventLog2" type="CanvasLayer" parent="." unique_id=943131293]

@@ -1,10 +1,9 @@
 [gd_scene format=3 uid="uid://cdn8jiaqd0gj1"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7mycd"]
-albedo_color = Color(1.8826746, 1.8826746, 1.7786828, 0.47100002)
+[ext_resource type="Material" uid="uid://ckpkfrs6hkf0s" path="res://presentation/materials/light_grey.tres" id="1_aaq4c"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_g5f68"]
-material = SubResource("StandardMaterial3D_7mycd")
+material = ExtResource("1_aaq4c")
 top_radius = 0.27
 bottom_radius = 0.27
 height = 3.0

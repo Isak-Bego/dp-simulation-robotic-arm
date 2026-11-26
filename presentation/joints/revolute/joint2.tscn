@@ -1,9 +1,7 @@
 [gd_scene format=3 uid="uid://ci2tgeaq18k4e"]
 
 [ext_resource type="Script" uid="uid://b58aj1xj5h2fg" path="res://presentation/joints/revolute/RevoluteJointView.gd" id="1_d4atn"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_272bh"]
-albedo_color = Color(0.791, 1.108, 1.158, 1)
+[ext_resource type="Material" uid="uid://c05nd1mpv1njg" path="res://presentation/materials/light_blue.tres" id="2_ey0do"]
 
 [node name="joint2" type="Node3D" unique_id=1715924788]
 script = ExtResource("1_d4atn")
@@ -13,4 +11,4 @@ transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0, 0
 radius = 0.48
 height = 0.85
 sides = 64
-material = SubResource("StandardMaterial3D_272bh")
+material = ExtResource("2_ey0do")

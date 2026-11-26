@@ -1,53 +1,51 @@
 [gd_scene format=3 uid="uid://n7xlwq84e7vm"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_vcl1x"]
-albedo_color = Color(0.25030932, 0.8570065, 0.4072413, 0.41900003)
+[ext_resource type="PackedScene" uid="uid://ctt6x5cav75h6" path="res://presentation/scene/wall.tscn" id="3_yxjuu"]
 
-[sub_resource type="BoxMesh" id="BoxMesh_ojnr2"]
+[sub_resource type="Environment" id="Environment_ojnr2"]
+ambient_light_source = 2
+ambient_light_color = Color(0.5411765, 0.56078434, 0.6, 1)
+tonemap_mode = 2
+ssao_enabled = true
+sdfgi_enabled = true
+glow_enabled = true
+
+[sub_resource type="BoxMesh" id="BoxMesh_yxjuu"]
 size = Vector3(24, 0.1, 24)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xotgb"]
-
-[sub_resource type="BoxMesh" id="BoxMesh_emoma"]
-size = Vector3(0.2, 12, 24)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_gg6on"]
-albedo_color = Color(0.21960784, 1, 0.43529412, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_gg6on"]
-material = SubResource("StandardMaterial3D_gg6on")
-size = Vector3(0.2, 12, 24)
-
-[sub_resource type="BoxMesh" id="BoxMesh_5tm6v"]
-size = Vector3(0.2, 12, 24)
 
 [node name="Environment" type="Node3D" unique_id=918342580]
 
-[node name="floor" type="MeshInstance3D" parent="." unique_id=1333490065]
-material_override = SubResource("StandardMaterial3D_vcl1x")
-mesh = SubResource("BoxMesh_ojnr2")
-surface_material_override/0 = SubResource("StandardMaterial3D_xotgb")
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=326387056]
+environment = SubResource("Environment_ojnr2")
 
-[node name="wall1" type="MeshInstance3D" parent="." unique_id=541402370]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 6, 0)
-material_override = SubResource("StandardMaterial3D_vcl1x")
-mesh = SubResource("BoxMesh_emoma")
-surface_material_override/0 = SubResource("StandardMaterial3D_xotgb")
+[node name="floor1" parent="." unique_id=430690666 instance=ExtResource("3_yxjuu")]
+transform = Transform3D(2, 0, 0, 0, 1, 0, 0, 0, 2, 0, 0, 0)
 
-[node name="wall2" type="MeshInstance3D" parent="." unique_id=263089455]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 6, 0)
-material_override = SubResource("StandardMaterial3D_vcl1x")
-mesh = SubResource("BoxMesh_emoma")
-surface_material_override/0 = SubResource("StandardMaterial3D_xotgb")
+[node name="wall4" parent="floor1" unique_id=72419680 instance=ExtResource("3_yxjuu")]
 
-[node name="wall3" type="MeshInstance3D" parent="." unique_id=232299710]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 6, 12)
-material_override = SubResource("StandardMaterial3D_vcl1x")
-mesh = SubResource("BoxMesh_gg6on")
-surface_material_override/0 = SubResource("StandardMaterial3D_xotgb")
+[node name="surface" parent="floor1/wall4" index="0" unique_id=1801934729]
+transform = Transform3D(-1, -8.742278e-08, 3.821371e-15, 0, -4.371139e-08, -1, 8.742278e-08, -1, 4.371139e-08, 0, 6, -12)
 
-[node name="wall4" type="MeshInstance3D" parent="." unique_id=1161358087]
-transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0, 6, -12)
-material_override = SubResource("StandardMaterial3D_vcl1x")
-mesh = SubResource("BoxMesh_5tm6v")
-surface_material_override/0 = SubResource("StandardMaterial3D_xotgb")
+[node name="wall3" parent="floor1" unique_id=1568965008 instance=ExtResource("3_yxjuu")]
+
+[node name="surface" parent="floor1/wall3" index="0" unique_id=1801934729]
+transform = Transform3D(1, 0, -4.371139e-08, -4.371139e-08, 1.9106855e-15, -1, 0, 1, 1.9106855e-15, 0, 6, 12)
+
+[node name="surface" parent="floor1" index="2" unique_id=1801934729]
+mesh = SubResource("BoxMesh_yxjuu")
+
+[node name="wall1" parent="floor1" unique_id=2036081862 instance=ExtResource("3_yxjuu")]
+
+[node name="surface" parent="floor1/wall1" index="0" unique_id=1801934729]
+transform = Transform3D(-4.371139e-08, 1, -4.371139e-08, 0, -4.371139e-08, -1, -1, -4.371139e-08, 1.9106855e-15, -12, 6, 0)
+
+[node name="wall2" parent="floor1" unique_id=1842753527 instance=ExtResource("3_yxjuu")]
+
+[node name="surface" parent="floor1/wall2" index="0" unique_id=1801934729]
+transform = Transform3D(-4.371139e-08, -1, -4.371139e-08, 3.821371e-15, 4.371139e-08, -1, 1, -4.371139e-08, 1.9106855e-15, 12, 6, 0)
+
+[editable path="floor1"]
+[editable path="floor1/wall4"]
+[editable path="floor1/wall3"]
+[editable path="floor1/wall1"]
+[editable path="floor1/wall2"]

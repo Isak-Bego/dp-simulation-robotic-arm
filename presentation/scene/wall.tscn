@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://ctt6x5cav75h6"]
+
+[ext_resource type="Material" uid="uid://csxubqguhieyo" path="res://presentation/materials/Asphalt033_2K-JPG/Asphalt033_2K-JPG.tres" id="1_3kpmj"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_b2flo"]
+size = Vector3(24, 0.1, 12)
+
+[node name="Wall" type="Node3D" unique_id=430690666]
+
+[node name="surface" type="MeshInstance3D" parent="." unique_id=1801934729]
+mesh = SubResource("BoxMesh_b2flo")
+surface_material_override/0 = ExtResource("1_3kpmj")

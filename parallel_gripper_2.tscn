@@ -1,5 +1,0 @@
-[gd_scene format=3 uid="uid://cbrixrla17s5n"]
-
-[ext_resource type="PackedScene" uid="uid://dg3rsxqedik6l" path="res://presentation/effectors/parallel_gripper/parallel_gripper.tscn" id="1_htnko"]
-
-[node name="ParallelGripper2" unique_id=1150872866 instance=ExtResource("1_htnko")]

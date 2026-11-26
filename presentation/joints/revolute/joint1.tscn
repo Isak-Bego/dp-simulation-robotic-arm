@@ -1,9 +1,7 @@
 [gd_scene format=3 uid="uid://6qulvaq8i7rs"]
 
 [ext_resource type="Script" uid="uid://b58aj1xj5h2fg" path="res://presentation/joints/revolute/RevoluteJointView.gd" id="1_emntd"]
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ueafo"]
-albedo_color = Color(0.79139227, 1.1080636, 1.1584679, 1)
+[ext_resource type="Material" uid="uid://c05nd1mpv1njg" path="res://presentation/materials/light_blue.tres" id="2_wu6ft"]
 
 [node name="joint1" type="Node3D" unique_id=935435547]
 script = ExtResource("1_emntd")
@@ -12,7 +10,7 @@ script = ExtResource("1_emntd")
 radius = 0.6
 height = 1.25
 sides = 64
-material = SubResource("StandardMaterial3D_ueafo")
+material = ExtResource("2_wu6ft")
 
 [node name="hole" type="CSGCylinder3D" parent="joint" unique_id=1993410869]
 operation = 2
