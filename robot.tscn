@@ -3,9 +3,9 @@
 [ext_resource type="Script" uid="uid://dl2et4vrjidwc" path="res://presentation/RobotSceneView.gd" id="1_3vi8l"]
 [ext_resource type="PackedScene" uid="uid://6qulvaq8i7rs" path="res://presentation/joints/revolute/joint1.tscn" id="2_ru5oq"]
 [ext_resource type="PackedScene" uid="uid://ci2tgeaq18k4e" path="res://presentation/joints/revolute/joint2.tscn" id="3_7xofo"]
-[ext_resource type="PackedScene" uid="uid://cdn8jiaqd0gj1" path="res://presentation/links/rod.tscn" id="4_yyxj1"]
+[ext_resource type="PackedScene" uid="uid://cdn8jiaqd0gj1" path="res://presentation/joints/rod.tscn" id="4_yyxj1"]
 [ext_resource type="PackedScene" uid="uid://dosug1bfrffqf" path="res://presentation/joints/base.tscn" id="5_7xofo"]
-[ext_resource type="PackedScene" uid="uid://dg3rsxqedik6l" path="res://presentation/effectors/parallel_gripper/parallel_gripper.tscn" id="5_hvhn1"]
+[ext_resource type="PackedScene" uid="uid://dg3rsxqedik6l" path="res://presentation/effectors/parallel_gripper/model/parallel_gripper.tscn" id="5_hvhn1"]
 [ext_resource type="Script" uid="uid://b8xk2qmvn4rp7" path="res://presentation/ui/EventLogView.gd" id="6_bkaji"]
 [ext_resource type="Script" uid="uid://d28dk0ya7fp0q" path="res://presentation/ui/JointAnglePanelView.gd" id="7_hvhn1"]
 
@@ -13,11 +13,16 @@
 script = ExtResource("1_3vi8l")
 
 [node name="joint1" parent="." unique_id=935435547 instance=ExtResource("2_ru5oq")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.8, 0)
-rotation_axis = Vector3(0, 1, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+
+[node name="joint" parent="joint1" index="0" unique_id=806416741]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 0, 0)
 
 [node name="joint2" parent="joint1" unique_id=1715924788 instance=ExtResource("3_7xofo")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.9, 0)
+
+[node name="joint" parent="joint1/joint2" index="0" unique_id=1261001443]
+transform = Transform3D(1.5, 0, 0, 0, -6.556708e-08, -1.5, 0, 1.5, -6.556708e-08, 0, 0, 0)
 
 [node name="joint3" parent="joint1/joint2" unique_id=473456724 instance=ExtResource("3_7xofo")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
@@ -47,10 +52,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
 
 [node name="link1" parent="joint1" unique_id=1068009921 instance=ExtResource("4_yyxj1")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.5, 0)
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 1.5, 0)
 
 [node name="base" parent="." unique_id=1269351575 instance=ExtResource("5_7xofo")]
-transform = Transform3D(0.99999994, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 0.25, 0)
 
 [node name="EventLog2" type="CanvasLayer" parent="." unique_id=943131293]
 script = ExtResource("6_bkaji")
@@ -58,6 +63,8 @@ script = ExtResource("6_bkaji")
 [node name="JointAnglePanel2" type="CanvasLayer" parent="." unique_id=1697060615]
 script = ExtResource("7_hvhn1")
 
+[editable path="joint1"]
 [editable path="joint1/joint2"]
 [editable path="joint1/joint2/joint3"]
 [editable path="joint1/joint2/joint3/joint4"]
+[editable path="joint1/joint2/link2"]

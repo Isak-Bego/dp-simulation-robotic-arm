@@ -54,3 +54,7 @@ func advance(delta: float) -> void:
 	closure = move_toward(closure, target_closure, closing_speed * delta)
 	if not is_equal_approx(closure, previous):
 		_notify_changed()
+
+## Stop where the gripper is now (e.g. the fingers met an object).
+func hold() -> void:
+	set_target_closure(closure)

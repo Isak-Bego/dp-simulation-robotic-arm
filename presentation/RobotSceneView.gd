@@ -15,29 +15,43 @@ extends Node3D
 ## views are pure renderers bound to it. After `_ready` runs, nothing in the
 ## scene "owns" state.
 
+
+## Physics layers the arm must never move into: the environment and the arm itself.
+## Objects (balls) are left out on purpose: the arm is allowed to push them.
+@export_flags_3d_physics var blocking_layers: int = 0b011
+
 # Important: This script should be attached to the base of our robotic arm.
-
 var _controller: RobotController
-
+var _startup_checked := false
+var _checker: PhysicsCollisionChecker
 
 # Called once when the node enters the scene tree. It constructs the arm and then 
 # passes it to the controller which is nice and make sense. 
 func _ready() -> void:
+	RobotConfig.apply(self)
 	var arm := build_arm_model(self)
 	arm.set_kinematics(ForwardKinematicsModel.new())
+	_checker = PhysicsCollisionChecker.new(collect_link_bodies(self), blocking_layers)
+	arm.set_collision_checker(_checker)
 	if arm.effector == null:
 		push_warning("RobotSceneView: no EndEffectorView found, gripper input is disabled.")
 	_controller = RobotController.new(arm)
 
 
-# Called every frame: Pass the responsibility to the controller
-func _process(delta: float) -> void:
+func _physics_process(delta: float) -> void:
+	# Bodies are only registered with the physics space after the first step, so
+	# the "touching from the start" check has to wait for it.
+	if not _startup_checked:
+		_startup_checked = true
+		if _checker.is_blocked():
+			push_warning("RobotSceneView: the arm touches '%s' in its start pose; collision protection is OFF until it is free." % _checker.describe_contact())
 	_controller.update(delta)
 
 
 ## The controller of this robot. The UI hands its commands to it.
 func controller() -> RobotController:
 	return _controller
+
 
 
 # JointModel discovery: the arm is a series of nested joints, and you can add as many
@@ -121,3 +135,24 @@ static func _check_link(view: Node3D, expected_parent: Node) -> void:
 		push_error("RobotSceneView: '%s' must be a direct child of '%s' (the arm is a single serial chain); kinematics will not match the scene." % [view.name, expected_parent.name])
 	if not view.basis.is_equal_approx(Basis.IDENTITY):
 		push_error("RobotSceneView: '%s' is rotated or scaled at rest; only its position is used as the link offset, so kinematics will not match the scene." % view.name)
+
+## The collision bodies of the arm, grouped per link in chain order:
+## [base bodies, joint1 bodies, joint2 bodies, ..., effector bodies].
+static func collect_link_bodies(root: Node) -> Array:
+	var segments: Array = [_bodies_of(root)]
+	for joint in collect_joints(root):
+		segments.append(_bodies_of(joint))
+	var effector := find_end_effector(root)
+	if effector != null:
+		segments.append(_bodies_of(effector))
+	return segments
+
+static func _bodies_of(node: Node) -> Array[CollisionObject3D]:
+	var out: Array[CollisionObject3D] = []
+	for child in node.get_children():
+		if child is RobotJointView or child is EndEffectorView:
+			continue  # the next link in the chain owns those bodies
+		if child is StaticBody3D:  # also matches AnimatableBody3D
+			out.append(child)
+		out.append_array(_bodies_of(child))
+	return out

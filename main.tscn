@@ -3,13 +3,14 @@
 [ext_resource type="PackedScene" uid="uid://n7xlwq84e7vm" path="res://presentation/scene/environment.tscn" id="1_ig7tw"]
 [ext_resource type="PackedScene" uid="uid://dmmj0c3ktg85g" path="res://robot.tscn" id="2_7mycd"]
 [ext_resource type="Script" uid="uid://bjrw335bdjwrv" path="res://presentation/scene/camera_3d.gd" id="3_h2yge"]
+[ext_resource type="PackedScene" uid="uid://b63rv81sl7ocs" path="res://presentation/objects/ball.tscn" id="4_1bvp3"]
 
 [node name="Main" type="Node3D" unique_id=379808051]
 
 [node name="Robot" parent="." unique_id=1405688252 instance=ExtResource("2_7mycd")]
 
 [node name="Environment" parent="." unique_id=918342580 instance=ExtResource("1_ig7tw")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01059556, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.016529322, -0.011868238, -0.032882214)
 
 [node name="Camera3D" type="Camera3D" parent="." unique_id=1283577630]
 transform = Transform3D(0.9659258, 0, -0.25881904, 0, 1, 0, 0.25881904, 0, 0.9659258, -3, 7, 13)
@@ -25,3 +26,6 @@ directional_shadow_max_distance = 40.0
 [node name="DirectionalLight3D_2" type="DirectionalLight3D" parent="." unique_id=1160231353]
 transform = Transform3D(0.8660254, -0.38302222, -0.32139382, 0, 0.64278764, -0.76604444, 0.5, 0.66341394, 0.5566704, 0, 0, 0)
 light_energy = 0.3
+
+[node name="Ball" parent="." unique_id=62255354 instance=ExtResource("4_1bvp3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 2, 0)

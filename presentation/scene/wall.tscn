@@ -1,12 +1,40 @@
 [gd_scene format=3 uid="uid://ctt6x5cav75h6"]
 
-[ext_resource type="Material" uid="uid://csxubqguhieyo" path="res://presentation/materials/Asphalt033_2K-JPG/Asphalt033_2K-JPG.tres" id="1_3kpmj"]
-
 [sub_resource type="BoxMesh" id="BoxMesh_b2flo"]
 size = Vector3(24, 0.1, 12)
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_12qs7"]
+load_path = "res://.godot/imported/Asphalt033_1K-JPG_Color.jpg-8b1a40312e8254b20c59b644e5d61630.s3tc.ctex"
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_3kpmj"]
+load_path = "res://.godot/imported/Asphalt033_1K-JPG_AmbientOcclusion.jpg-ae2132277fea87a27f550352270d59d3.s3tc.ctex"
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_b2flo"]
+load_path = "res://.godot/imported/Asphalt033_1K-JPG_Displacement.jpg-b81df30720616112664c7250aa9636e2.s3tc.ctex"
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_u22yh"]
+load_path = "res://.godot/imported/Asphalt033_1K-JPG_NormalGL.jpg-251610e98453bd0443d6d0d260801a51.s3tc.ctex"
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_35jhb"]
+load_path = "res://.godot/imported/Asphalt033_1K-JPG_Roughness.jpg-34f363b430e4385875a564fbfa196987.s3tc.ctex"
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_3m3cv"]
+albedo_texture = SubResource("CompressedTexture2D_12qs7")
+roughness_texture = SubResource("CompressedTexture2D_35jhb")
+roughness_texture_channel = 4
+normal_enabled = true
+normal_texture = SubResource("CompressedTexture2D_u22yh")
+ao_enabled = true
+ao_texture = SubResource("CompressedTexture2D_3kpmj")
+ao_texture_channel = 4
+heightmap_enabled = true
+heightmap_scale = 1.0
+heightmap_texture = SubResource("CompressedTexture2D_b2flo")
+uv1_triplanar_sharpness = 0.25
+texture_filter = 5
 
 [node name="Wall" type="Node3D" unique_id=430690666]
 
 [node name="surface" type="MeshInstance3D" parent="." unique_id=1801934729]
 mesh = SubResource("BoxMesh_b2flo")
-surface_material_override/0 = ExtResource("1_3kpmj")
+surface_material_override/0 = SubResource("StandardMaterial3D_3m3cv")

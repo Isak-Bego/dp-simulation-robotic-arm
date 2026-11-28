@@ -22,7 +22,8 @@ func start() -> void:
 ## when it stops. The joint answers that itself, so an angle beyond a limit
 ## counts as reached at the limit, the same way the joint clamps the target.
 func is_done() -> bool:
-	return _joint.is_at(_target_angle_deg)
+	# Done when the joint arrived, or when a collision stopped it short of the target.
+	return _joint.is_at(_target_angle_deg) or (_joint.blocked and not _joint.is_moving())
 
 
 func drives(model: Object) -> bool:

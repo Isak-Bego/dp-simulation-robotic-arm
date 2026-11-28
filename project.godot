@@ -25,6 +25,12 @@ window/stretch/scale=0.6
 
 enabled=PackedStringArray("res://addons/gdUnit4/plugin.cfg")
 
+[layer_names]
+
+3d_physics/layer_1="environment"
+3d_physics/layer_2="robot"
+3d_physics/layer_3="objects"
+
 [physics]
 
 3d/physics_engine="Jolt Physics"

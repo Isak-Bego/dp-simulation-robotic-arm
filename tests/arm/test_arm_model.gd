@@ -28,7 +28,7 @@ func test_revolute_joint_attaches_its_own_limit_sensor() -> void:
 	# limit sensor with it before it is ever added to an arm.
 	var shoulder := _make_joint(Vector3(0, 0, 1), 0)
 	shoulder.name = "shoulder"
-	assert_int(shoulder.sensors.size()).is_equal(1)
+	assert_int(shoulder.sensors.size()).is_equal(2)
 
 	var messages: Array[String] = []
 	shoulder.sensors[0].triggered.connect(func(message: String) -> void: messages.append(message))

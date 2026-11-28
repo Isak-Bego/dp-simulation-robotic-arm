@@ -22,7 +22,7 @@ func start() -> void:
 
 
 func is_done() -> bool:
-	return is_equal_approx(_gripper.target_closure, _closure) and not _gripper.is_moving()
+	return  not _gripper.is_moving()
 
 
 func drives(model: Object) -> bool:

@@ -1,5 +1,7 @@
 [gd_scene format=3 uid="uid://dosug1bfrffqf"]
 
+[ext_resource type="Material" uid="uid://ctqla172pnfls" path="res://presentation/materials/dark_grey.tres" id="1_ti87p"]
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_lquwl"]
 
 [sub_resource type="CylinderMesh" id="CylinderMesh_ojnr2"]
@@ -9,10 +11,14 @@ height = 1.25
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6rpyw"]
 albedo_color = Color(1, 0.90382373, 0, 1)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ojnr2"]
-albedo_color = Color(0.19345419, 0.19345419, 0.19345419, 1)
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_ojnr2"]
+height = 0.4
+radius = 1.8
 
-[node name="Base2" type="Node3D" unique_id=1269351575]
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_emoma"]
+height = 1.25
+
+[node name="Base" type="Node3D" unique_id=1269351575]
 
 [node name="motor" type="MeshInstance3D" parent="." unique_id=1356614189]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
@@ -23,9 +29,20 @@ surface_material_override/0 = SubResource("StandardMaterial3D_6rpyw")
 radius = 1.8
 height = 0.4
 sides = 64
-material = SubResource("StandardMaterial3D_ojnr2")
+material = ExtResource("1_ti87p")
 
 [node name="hole" type="CSGCylinder3D" parent="base" unique_id=1480470820]
 operation = 2
 height = 0.4
 sides = 64
+
+[node name="Collider" type="AnimatableBody3D" parent="." unique_id=398300332]
+collision_layer = 2
+collision_mask = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Collider" unique_id=1778131871]
+shape = SubResource("CylinderShape3D_ojnr2")
+
+[node name="CollisionShape3D2" type="CollisionShape3D" parent="Collider" unique_id=364153884]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("CylinderShape3D_emoma")

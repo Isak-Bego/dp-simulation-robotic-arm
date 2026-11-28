@@ -28,7 +28,7 @@ var effector: EffectorModel
 var tip_offset: Vector3 = Vector3.ZERO
 
 var _kinematics: KinematicsModel
-
+var _collision_checker: CollisionCheckerModel
 
 func add_joint(joint: JointModel, segment_offset: Vector3 = Vector3.ZERO) -> void:
 	joint.segment_offset = segment_offset
@@ -41,6 +41,9 @@ func set_effector(value: EffectorModel) -> void:
 
 func set_kinematics(value: KinematicsModel) -> void:
 	_kinematics = value
+	
+func set_collision_checker(value: CollisionCheckerModel) -> void:
+	_collision_checker = value
 
 
 func joint_angles() -> Array[float]:
@@ -64,9 +67,24 @@ func end_effector_transform() -> Transform3D:
 func advance(delta: float) -> void:
 	for joint in joints:
 		if joint.is_moving():
-			joint.advance(delta)
+			_advance_joint(joint, delta)
 	if effector != null and effector.is_moving():
 		effector.advance(delta)
+		
+## Move one joint one step, but take the step back if it makes the arm touch
+## something. A pose that already touches may still move, so it can get free.
+func _advance_joint(joint: JointModel, delta: float) -> void:
+	var revolute := joint as RevoluteJointModel
+	if _collision_checker == null or revolute == null:
+		joint.advance(delta)
+		return
+	var already_touching := _collision_checker.is_blocked()
+	var previous := revolute.get_angle()
+	revolute.advance(delta)
+	if not already_touching and _collision_checker.is_blocked():
+		revolute.halt_at(previous, _collision_checker.describe_contact())
+	else:
+		revolute.clear_blocked()
 
 
 ## True when nothing is still moving (all joints and the effector are at target).

@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://b63rv81sl7ocs"]
+
+[ext_resource type="Material" uid="uid://dk27rydgh5ek0" path="res://presentation/materials/bright_red.tres" id="1_bb3lm"]
+
+[sub_resource type="PhysicsMaterial" id="PhysicsMaterial_6rpyw"]
+friction = 0.8
+bounce = 0.3
+
+[sub_resource type="SphereMesh" id="SphereMesh_ojnr2"]
+radius = 0.35
+height = 0.7
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_ojnr2"]
+radius = 0.35
+
+[node name="Ball" type="RigidBody3D" unique_id=609013943]
+collision_layer = 4
+collision_mask = 7
+mass = 0.2
+physics_material_override = SubResource("PhysicsMaterial_6rpyw")
+continuous_cd = true
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1193293247]
+material_override = ExtResource("1_bb3lm")
+mesh = SubResource("SphereMesh_ojnr2")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=410983635]
+shape = SubResource("SphereShape3D_ojnr2")

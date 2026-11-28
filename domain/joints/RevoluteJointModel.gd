@@ -13,20 +13,24 @@ extends JointModel
 ## is ticked. This is what lets a queued command simply set a target and be
 ## considered "done" once the joint stops moving.
 
-const DEFAULT_SPEED_DEG := 120.0
+const DEFAULT_SPEED_DEG := JointDefaults.SPEED_DEG   
 
-var rotation_axis: Vector3 = Vector3(0, 0, 1)
-var min_angle_deg: float = -360.0
-var max_angle_deg: float = 360.0
-var rotation_speed_deg: float = DEFAULT_SPEED_DEG
-var initial_angle_deg: float = 0.0
+var rotation_axis: Vector3 = JointDefaults.ROTATION_AXIS
+var min_angle_deg: float = JointDefaults.MIN_ANGLE_DEG
+var max_angle_deg: float = JointDefaults.MAX_ANGLE_DEG
+var rotation_speed_deg: float = JointDefaults.SPEED_DEG
+var initial_angle_deg: float = JointDefaults.INITIAL_ANGLE_DEG
 
 var current_angle_deg: float = 0.0
 var target_angle_deg: float = 0.0
-
+## True after a step was refused because it would cause a collision; cleared by
+## the next step that succeeds.
+var blocked: bool = false
+var blocked_reason: String = ""
 
 func _init() -> void:
 	add_sensor(JointLimitSensorModel.new(self))
+	add_sensor(CollisionSensorModel.new(self))
 
 
 ## Apply a configuration. Invalid values are reported with push_error and
@@ -35,10 +39,10 @@ func _init() -> void:
 ## command queue forever).
 func configure(
 	axis: Vector3,
-	min_angle: float = -360.0,
-	max_angle: float = 360.0,
-	speed: float = DEFAULT_SPEED_DEG,
-	initial_angle: float = 0.0
+	min_angle: float = JointDefaults.MIN_ANGLE_DEG,
+	max_angle: float = JointDefaults.MAX_ANGLE_DEG,
+	speed: float = JointDefaults.SPEED_DEG,
+	initial_angle: float = JointDefaults.INITIAL_ANGLE_DEG
 ) -> void:
 	if axis.is_zero_approx():
 		push_error("RevoluteJointModel '%s': rotation axis must be non-zero; keeping %s." % [name, rotation_axis])
@@ -125,3 +129,18 @@ func local_transform() -> Transform3D:
 
 func _clamp(angle_deg: float) -> float:
 	return clampf(angle_deg, min_angle_deg, max_angle_deg)
+	
+## Stop at `angle_deg` because moving on would cause a collision.
+func halt_at(angle_deg: float, reason: String) -> void:
+	current_angle_deg = _clamp(angle_deg)
+	target_angle_deg = current_angle_deg
+	blocked = true
+	blocked_reason = reason
+	_notify_changed()
+
+func clear_blocked() -> void:
+	if not blocked:
+		return
+	blocked = false
+	blocked_reason = ""
+	_notify_changed()

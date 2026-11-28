@@ -109,17 +109,22 @@ func _add_joint_row(parent: VBoxContainer, joint: RevoluteJointView) -> void:
 	name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(name_label)
 
-	var value_label := Label.new()
-	value_label.text = "%.1f°" % joint.get_angle()
-	value_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	value_label.custom_minimum_size = Vector2(60, 0)
-	header.add_child(value_label)
+	var value_edit := LineEdit.new()
+	value_edit.text = "%.1f" % joint.get_angle()
+	value_edit.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	value_edit.custom_minimum_size = Vector2(90, 0)
+	value_edit.select_all_on_focus = true
+	header.add_child(value_edit)
+
+	var degree_label := Label.new()
+	degree_label.text = "°"
+	header.add_child(degree_label)
 
 	# Slider to set the angle. Its range comes from the MODEL, which holds the
 	# limits actually enforced (the view's exported values are only the request).
 	var model := joint.model()
 	var slider := HSlider.new()
-	slider.custom_minimum_size = Vector2(220, 0)
+	slider.custom_minimum_size = Vector2(500, 0)
 	slider.step = 0.1
 	slider.min_value = model.min_angle_deg
 	slider.max_value = model.max_angle_deg
@@ -136,7 +141,7 @@ func _add_joint_row(parent: VBoxContainer, joint: RevoluteJointView) -> void:
 
 	slider.value_changed.connect(func(new_value: float) -> void:
 		if dragging[0]:
-			value_label.text = "-> %.1f°" % new_value
+			value_edit.text = "-> %.1f°" % new_value
 		else:
 			_controller.submit(RotateJointCommandModel.new(model, new_value))
 	)
@@ -147,20 +152,32 @@ func _add_joint_row(parent: VBoxContainer, joint: RevoluteJointView) -> void:
 		dragging[0] = false
 		if value_changed:
 			_controller.submit(RotateJointCommandModel.new(model, slider.value))
-		_refresh_row(joint, value_label, slider, dragging)
+		_refresh_row(joint, value_edit, slider, dragging)
+	)
+	
+	# Typing an angle and pressing Enter submits the same command as the slider.
+	value_edit.text_submitted.connect(func(text: String) -> void:
+		var cleaned := text.replace("°", "").strip_edges()
+		if cleaned.is_valid_float():
+			_controller.submit(RotateJointCommandModel.new(model, cleaned.to_float()))
+		value_edit.release_focus()
+		_refresh_row(joint, value_edit, slider, dragging)
+	)
+	value_edit.focus_exited.connect(func() -> void:
+		_refresh_row(joint, value_edit, slider, dragging)
 	)
 
 	# Observer: refresh this row whenever its joint model changes. Connected as
 	# a method of this panel (not a lambda) so Godot drops the connection when
 	# the panel is freed, even though the model lives on. Only nodes are bound,
 	# never the model itself, so the model's signal holds no reference back to it.
-	model.changed.connect(_refresh_row.bind(joint, value_label, slider, dragging))
+	model.changed.connect(_refresh_row.bind(joint, value_edit, slider, dragging))
 
 
-func _refresh_row(joint: RevoluteJointView, value_label: Label, slider: HSlider, dragging: Array) -> void:
-	if dragging[0]:
+func _refresh_row(joint: RevoluteJointView, value_edit: LineEdit, slider: HSlider, dragging: Array) -> void:
+	if dragging[0] or value_edit.has_focus():
 		return
-	value_label.text = "%.1f°" % joint.get_angle()
+	value_edit.text = "%.1f" % joint.get_angle()
 	slider.set_value_no_signal(joint.get_angle())
 
 

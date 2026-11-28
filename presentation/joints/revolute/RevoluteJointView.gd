@@ -10,11 +10,11 @@ extends RobotJointView
 ## The @export fields below are the editor-authored CONFIGURATION for this joint
 ## instance, which keeps every joint self-describing in the Inspector.
 
-@export var rotation_axis: Vector3 = Vector3(0, 0, 1)
-@export var min_angle_deg: float = -360.0
-@export var max_angle_deg: float = 360.0
-@export var rotation_speed_deg: float = 120.0
-@export var initial_angle_deg: float = 0.0
+@export var rotation_axis: Vector3 = JointDefaults.ROTATION_AXIS
+@export var min_angle_deg: float = JointDefaults.MIN_ANGLE_DEG
+@export var max_angle_deg: float = JointDefaults.MAX_ANGLE_DEG
+@export var rotation_speed_deg: float = JointDefaults.SPEED_DEG
+@export var initial_angle_deg: float = JointDefaults.INITIAL_ANGLE_DEG
 
 var _model: RevoluteJointModel
 var rest_basis: Basis
