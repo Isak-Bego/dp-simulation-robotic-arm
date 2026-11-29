@@ -1,0 +1,85 @@
+[gd_scene format=3 uid="uid://djwpmnlleovo"]
+
+[ext_resource type="PackedScene" uid="uid://ctt6x5cav75h6" path="res://presentation/scene/wall.tscn" id="1_dousl"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_dousl"]
+size = Vector3(24, 0.1, 24)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_dousl"]
+points = PackedVector3Array(-12, -0.05, -12, -12, 0.05, -12, 12, -0.05, -12, -12, -0.05, 12, -12, 0.05, 12, 12, 0.05, -12, 12, -0.05, 12, 12, 0.05, 12)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_m72jc"]
+points = PackedVector3Array(-12, -0.05, -6, -12, 0.05, -6, 12, -0.05, -6, -12, -0.05, 6, -12, 0.05, 6, 12, 0.05, -6, 12, -0.05, 6, 12, 0.05, 6)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_oc2l4"]
+points = PackedVector3Array(-12, -0.05, -6, -12, 0.05, -6, 12, -0.05, -6, -12, -0.05, 6, -12, 0.05, 6, 12, 0.05, -6, 12, -0.05, 6, 12, 0.05, 6)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_r8lt8"]
+points = PackedVector3Array(-12, -0.05, -6, -12, 0.05, -6, 12, -0.05, -6, -12, -0.05, 6, -12, 0.05, 6, 12, 0.05, -6, 12, -0.05, 6, 12, 0.05, 6)
+
+[sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_usqis"]
+points = PackedVector3Array(-12, -0.05, -6, -12, 0.05, -6, 12, -0.05, -6, -12, -0.05, 6, -12, 0.05, 6, 12, 0.05, -6, 12, -0.05, 6, 12, 0.05, 6)
+
+[node name="Box" type="Node3D" unique_id=1316341604]
+
+[node name="floor1" parent="." unique_id=430690666 instance=ExtResource("1_dousl")]
+transform = Transform3D(0.5, 0, 0, 0, 0.25, 0, 0, 0, 0.5, 0, 0, 0)
+
+[node name="surface" parent="floor1" index="0" unique_id=1801934729]
+mesh = SubResource("BoxMesh_dousl")
+surface_material_override/0 = null
+
+[node name="StaticBody3D" type="StaticBody3D" parent="floor1/surface" index="0" unique_id=58118329]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="floor1/surface/StaticBody3D" unique_id=158862833]
+shape = SubResource("ConvexPolygonShape3D_dousl")
+
+[node name="wall4" parent="floor1" unique_id=1491703475 instance=ExtResource("1_dousl")]
+
+[node name="surface" parent="floor1/wall4" index="0" unique_id=1801934729]
+transform = Transform3D(-1, -8.742278e-08, 3.821371e-15, 0, -4.371139e-08, -1, 8.742278e-08, -1, 4.371139e-08, 0, 6, -12)
+surface_material_override/0 = null
+
+[node name="StaticBody3D" type="StaticBody3D" parent="floor1/wall4/surface" index="0" unique_id=794728058]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="floor1/wall4/surface/StaticBody3D" unique_id=554453387]
+shape = SubResource("ConvexPolygonShape3D_m72jc")
+
+[node name="wall3" parent="floor1" unique_id=944064948 instance=ExtResource("1_dousl")]
+
+[node name="surface" parent="floor1/wall3" index="0" unique_id=1801934729]
+transform = Transform3D(1, 0, -4.371139e-08, -4.371139e-08, 1.9106855e-15, -1, 0, 1, 1.9106855e-15, 0, 6, 12)
+surface_material_override/0 = null
+
+[node name="StaticBody3D" type="StaticBody3D" parent="floor1/wall3/surface" index="0" unique_id=1411968413]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="floor1/wall3/surface/StaticBody3D" unique_id=1479685641]
+shape = SubResource("ConvexPolygonShape3D_oc2l4")
+
+[node name="wall1" parent="floor1" unique_id=699854357 instance=ExtResource("1_dousl")]
+
+[node name="surface" parent="floor1/wall1" index="0" unique_id=1801934729]
+transform = Transform3D(-4.371139e-08, 1, -4.371139e-08, 0, -4.371139e-08, -1, -1, -4.371139e-08, 1.9106855e-15, -12, 6, 0)
+surface_material_override/0 = null
+
+[node name="StaticBody3D" type="StaticBody3D" parent="floor1/wall1/surface" index="0" unique_id=710369303]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="floor1/wall1/surface/StaticBody3D" unique_id=1932910393]
+shape = SubResource("ConvexPolygonShape3D_r8lt8")
+
+[node name="wall2" parent="floor1" unique_id=589395780 instance=ExtResource("1_dousl")]
+
+[node name="surface" parent="floor1/wall2" index="0" unique_id=1801934729]
+transform = Transform3D(-4.371139e-08, -1, -4.371139e-08, 3.821371e-15, 4.371139e-08, -1, 1, -4.371139e-08, 1.9106855e-15, 12, 6, 0)
+surface_material_override/0 = null
+
+[node name="StaticBody3D" type="StaticBody3D" parent="floor1/wall2/surface" index="0" unique_id=447656373]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="floor1/wall2/surface/StaticBody3D" unique_id=2007203881]
+shape = SubResource("ConvexPolygonShape3D_usqis")
+
+[editable path="floor1"]
+[editable path="floor1/wall4"]
+[editable path="floor1/wall3"]
+[editable path="floor1/wall1"]
+[editable path="floor1/wall2"]

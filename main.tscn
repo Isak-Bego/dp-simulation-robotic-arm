@@ -4,6 +4,9 @@
 [ext_resource type="PackedScene" uid="uid://dmmj0c3ktg85g" path="res://robot.tscn" id="2_7mycd"]
 [ext_resource type="Script" uid="uid://bjrw335bdjwrv" path="res://presentation/scene/camera_3d.gd" id="3_h2yge"]
 [ext_resource type="PackedScene" uid="uid://b63rv81sl7ocs" path="res://presentation/objects/ball.tscn" id="4_1bvp3"]
+[ext_resource type="PackedScene" uid="uid://djwpmnlleovo" path="res://presentation/objects/box.tscn" id="5_7mycd"]
+[ext_resource type="Material" uid="uid://cvwid4hd0i7eo" path="res://presentation/materials/purple.tres" id="6_272bh"]
+[ext_resource type="Material" uid="uid://dk27rydgh5ek0" path="res://presentation/materials/bright_red.tres" id="7_272bh"]
 
 [node name="Main" type="Node3D" unique_id=379808051]
 
@@ -27,5 +30,66 @@ directional_shadow_max_distance = 40.0
 transform = Transform3D(0.8660254, -0.38302222, -0.32139382, 0, 0.64278764, -0.76604444, 0.5, 0.66341394, 0.5566704, 0, 0, 0)
 light_energy = 0.3
 
-[node name="Ball" parent="." unique_id=62255354 instance=ExtResource("4_1bvp3")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 2, 0)
+[node name="Ball1" parent="." unique_id=62255354 instance=ExtResource("4_1bvp3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 2, 0)
+
+[node name="Ball2" parent="." unique_id=609013943 instance=ExtResource("4_1bvp3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 2, 1)
+
+[node name="Ball3" parent="." unique_id=2109725355 instance=ExtResource("4_1bvp3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 2, 2)
+
+[node name="Ball4" parent="." unique_id=590222269 instance=ExtResource("4_1bvp3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7, 2, -1)
+
+[node name="Ball5" parent="." unique_id=1073949187 instance=ExtResource("4_1bvp3")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 2, 0)
+
+[node name="Box1" parent="." unique_id=1310500451 instance=ExtResource("5_7mycd")]
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, 7, 0.1, 0)
+
+[node name="surface" parent="Box1/floor1" parent_id_path=PackedInt32Array(1310500451, 430690666) index="0" unique_id=1801934729]
+material_override = ExtResource("6_272bh")
+
+[node name="surface" parent="Box1/floor1/wall4" parent_id_path=PackedInt32Array(1310500451, 1491703475) index="0" unique_id=1801934729]
+material_override = ExtResource("6_272bh")
+
+[node name="surface" parent="Box1/floor1/wall3" parent_id_path=PackedInt32Array(1310500451, 944064948) index="0" unique_id=1801934729]
+material_override = ExtResource("6_272bh")
+
+[node name="surface" parent="Box1/floor1/wall1" parent_id_path=PackedInt32Array(1310500451, 699854357) index="0" unique_id=1801934729]
+material_override = ExtResource("6_272bh")
+
+[node name="surface" parent="Box1/floor1/wall2" parent_id_path=PackedInt32Array(1310500451, 589395780) index="0" unique_id=1801934729]
+material_override = ExtResource("6_272bh")
+
+[node name="Box2" parent="." unique_id=314384304 instance=ExtResource("5_7mycd")]
+transform = Transform3D(0.5, 0, 0, 0, 0.5, 0, 0, 0, 0.5, -7, 0.1, 0)
+
+[node name="surface" parent="Box2/floor1" parent_id_path=PackedInt32Array(314384304, 430690666) index="0" unique_id=1801934729]
+material_override = ExtResource("7_272bh")
+
+[node name="surface" parent="Box2/floor1/wall4" parent_id_path=PackedInt32Array(314384304, 1491703475) index="0" unique_id=1801934729]
+material_override = ExtResource("7_272bh")
+
+[node name="surface" parent="Box2/floor1/wall3" parent_id_path=PackedInt32Array(314384304, 944064948) index="0" unique_id=1801934729]
+material_override = ExtResource("7_272bh")
+
+[node name="surface" parent="Box2/floor1/wall1" parent_id_path=PackedInt32Array(314384304, 699854357) index="0" unique_id=1801934729]
+material_override = ExtResource("7_272bh")
+
+[node name="surface" parent="Box2/floor1/wall2" parent_id_path=PackedInt32Array(314384304, 589395780) index="0" unique_id=1801934729]
+material_override = ExtResource("7_272bh")
+
+[editable path="Box1"]
+[editable path="Box1/floor1"]
+[editable path="Box1/floor1/wall4"]
+[editable path="Box1/floor1/wall3"]
+[editable path="Box1/floor1/wall1"]
+[editable path="Box1/floor1/wall2"]
+[editable path="Box2"]
+[editable path="Box2/floor1"]
+[editable path="Box2/floor1/wall4"]
+[editable path="Box2/floor1/wall3"]
+[editable path="Box2/floor1/wall1"]
+[editable path="Box2/floor1/wall2"]

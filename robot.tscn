@@ -24,10 +24,13 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.9, 0)
 [node name="joint" parent="joint1/joint2" index="0" unique_id=1261001443]
 transform = Transform3D(1.5, 0, 0, 0, -6.556708e-08, -1.5, 0, 1.5, -6.556708e-08, 0, 0, 0)
 
-[node name="joint3" parent="joint1/joint2" unique_id=473456724 instance=ExtResource("3_7xofo")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4, 0)
+[node name="link2" parent="joint1/joint2" unique_id=347312897 instance=ExtResource("4_yyxj1")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
 
-[node name="link3" parent="joint1/joint2/joint3" unique_id=1160997240 instance=ExtResource("4_yyxj1")]
+[node name="joint3" parent="joint1/joint2" unique_id=473456724 instance=ExtResource("3_7xofo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.9, 0)
+
+[node name="link3" parent="joint1/joint2/joint3" unique_id=1614900134 instance=ExtResource("4_yyxj1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
 
 [node name="joint4" parent="joint1/joint2/joint3" unique_id=1964448643 instance=ExtResource("2_ru5oq")]
@@ -48,9 +51,6 @@ sides = 64
 [node name="ParallelGripper2" parent="joint1/joint2/joint3/joint4" unique_id=1150872866 instance=ExtResource("5_hvhn1")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 
-[node name="link2" parent="joint1/joint2" unique_id=347312897 instance=ExtResource("4_yyxj1")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
-
 [node name="link1" parent="joint1" unique_id=1068009921 instance=ExtResource("4_yyxj1")]
 transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 1.5, 0)
 
@@ -65,6 +65,6 @@ script = ExtResource("7_hvhn1")
 
 [editable path="joint1"]
 [editable path="joint1/joint2"]
+[editable path="joint1/joint2/link2"]
 [editable path="joint1/joint2/joint3"]
 [editable path="joint1/joint2/joint3/joint4"]
-[editable path="joint1/joint2/link2"]

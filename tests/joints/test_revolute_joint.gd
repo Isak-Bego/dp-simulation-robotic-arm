@@ -191,7 +191,7 @@ func test_configure_swaps_inverted_limits() -> void:
 func test_configure_replaces_non_positive_speed() -> void:
 	var joint := RevoluteJointModel.new()
 	await assert_error(func() -> void: joint.configure(Vector3(0, 0, 1), -90, 90, 0, 0)) \
-		.is_push_error("RevoluteJointModel 'joint': speed must be positive (got 0.0); using 120.0.")
+		.is_push_error("RevoluteJointModel 'joint': speed must be positive (got 0.0); using %.1f." % RevoluteJointModel.DEFAULT_SPEED_DEG)
 	assert_float(joint.rotation_speed_deg).is_equal(RevoluteJointModel.DEFAULT_SPEED_DEG)
 
 	# The point of the rule: the joint can still reach a target.

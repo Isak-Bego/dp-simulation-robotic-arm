@@ -65,12 +65,32 @@ func _arm() -> ArmModel:
 	return _controller().arm()
 
 
-func _joint_view(path: String) -> RevoluteJointView:
-	return _robot.get_node(path) as RevoluteJointView
+## UI nodes are looked up by type, so renaming them in the scene does not break the tests.
+func _panel() -> Node:
+	for child in _robot.get_children():
+		if child is JointAnglePanelView:
+			return child
+	return null
+
+
+func _log() -> Node:
+	for child in _robot.get_children():
+		if child is EventLogView:
+			return child
+	return null
+
+
+## The revolute model of joint `index` in the arm.
+func _joint(index: int) -> RevoluteJointModel:
+	return _arm().joints[index] as RevoluteJointModel
+
+
+func _last_joint() -> RevoluteJointModel:
+	return _arm().joints.back() as RevoluteJointModel
 
 
 func _sliders() -> Array[Node]:
-	return _robot.get_node("JointAnglePanelView").find_children("*", "HSlider", true, false)
+	return _panel().find_children("*", "HSlider", true, false)
 
 
 func _slider_for(joint_index: int) -> HSlider:
@@ -78,12 +98,12 @@ func _slider_for(joint_index: int) -> HSlider:
 
 
 func _gripper_button() -> Button:
-	return _robot.get_node("JointAnglePanelView").find_children("*", "Button", true, false)[0] as Button
+	return _panel().find_children("*", "Button", true, false)[0] as Button
 
 
 ## The text of the panel's tip-position readout.
 func _tip_readout() -> String:
-	for label: Label in _robot.get_node("JointAnglePanelView").find_children("*", "Label", true, false):
+	for label: Label in _panel().find_children("*", "Label", true, false):
 		if label.text.begins_with("Tip position"):
 			return label.text
 	return ""
@@ -95,7 +115,7 @@ func _tip_text(tip: Vector3) -> String:
 
 func _event_log_text() -> String:
 	var lines: Array[String] = []
-	for label: Label in _robot.get_node("EventLogView").find_children("*", "Label", true, false):
+	for label: Label in _log().find_children("*", "Label", true, false):
 		lines.append(label.text)
 	return "\n".join(lines)
 
@@ -136,21 +156,21 @@ func _drag_slider(slider: HSlider, to_angle_deg: float, steps: int = 20) -> int:
 func test_views_are_bound_to_the_arm_models() -> void:
 	await _start_robot()
 
-	assert_int(_arm().joints.size()).is_equal(3)
-	assert_array(_arm().joint_angles()).is_equal([141.0, 48.0, 79.0])
-	assert_object(_joint_view("YJointPivot").model()).is_same(_arm().joints[0])
-	assert_object(_joint_view("YJointPivot/ZJointPivot1").model()).is_same(_arm().joints[1])
-	assert_object(_joint_view("YJointPivot/ZJointPivot1/ZJointPivot2").model()).is_same(_arm().joints[2])
-	assert_str(_arm().joints[1].name).is_equal("ZJointPivot1")
+	var views := RobotSceneView.collect_joints(_robot)
+	assert_int(_arm().joints.size()).is_equal(views.size())
+	for i in views.size():
+		assert_object(views[i].get_model()).is_same(_arm().joints[i])
+		assert_float(_joint(i).get_angle()).is_equal((views[i] as RevoluteJointView).initial_angle_deg)
+		assert_str(_arm().joints[i].name).is_equal(String(views[i].name))
+		# Every joint has a limit sensor and a collision sensor.
+		assert_int(_arm().joints[i].sensors.size()).is_equal(2)
 	assert_object(_arm().effector).is_not_null()
-	assert_int(_arm().joints[0].sensors.size()).is_equal(1)
-	assert_int(_arm().joints[1].sensors.size()).is_equal(1)
-	assert_int(_arm().joints[2].sensors.size()).is_equal(1)
 
 
 func test_kinematics_matches_the_drawn_scene_before_and_after_a_move() -> void:
 	await _start_robot()
 	var gripper := RobotSceneView.find_end_effector(_robot)
+	var angles_before := _arm().joint_angles()
 
 	# The domain computes the tip in the robot's own space; compare it with
 	# where the scene actually puts the gripper node.
@@ -162,7 +182,12 @@ func test_kinematics_matches_the_drawn_scene_before_and_after_a_move() -> void:
 	_controller().submit(RotateJointCommandModel.new(_arm().joints[2] as RevoluteJointModel, 60))
 	await _wait_until(func() -> bool: return _queue().is_idle() and _arm().is_settled(), "the arm to finish moving")
 
-	assert_array(_arm().joint_angles()).is_equal([20.0, -35.0, 60.0])
+	# The three joints that were moved reached their targets; any further joint is untouched.
+	var expected := angles_before.duplicate()
+	expected[0] = 20.0
+	expected[1] = -35.0
+	expected[2] = 60.0
+	assert_array(_arm().joint_angles()).is_equal(expected)
 	assert_vector(_arm().end_effector_transform().origin).is_equal_approx(drawn.call(), TOLERANCE)
 
 
@@ -187,6 +212,7 @@ func test_panel_shows_the_tip_position_from_the_kinematics() -> void:
 func test_slider_range_comes_from_the_model_limits() -> void:
 	await _start_robot()
 	var pitch := _arm().joints[1] as RevoluteJointModel
+	var start_angle := pitch.get_angle()
 	var slider := _slider_for(1)
 	assert_float(slider.min_value).is_equal(pitch.min_angle_deg)
 	assert_float(slider.max_value).is_equal(pitch.max_angle_deg)
@@ -208,7 +234,7 @@ func test_slider_drag_submits_one_command_on_release() -> void:
 	await _wait_until(func() -> bool: return _queue().is_idle() and _arm().is_settled(), "the drag's command to finish")
 
 	assert_int(started.size()).is_equal(1)
-	assert_str(started[0]).starts_with("RotateJoint ZJointPivot1 -> ")
+	assert_str(started[0]).starts_with("RotateJoint %s -> " % _arm().joints[1].name)
 	# The mouse lands within a pixel of the target; one pixel is about 1.2 deg here.
 	assert_float(pitch.get_angle()).is_equal_approx(-50.0, 2.5)
 	# Once released, the handle goes back to showing the joint's real angle.
@@ -218,6 +244,7 @@ func test_slider_drag_submits_one_command_on_release() -> void:
 func test_joint_does_not_move_until_the_slider_is_released() -> void:
 	await _start_robot()
 	var pitch := _arm().joints[1] as RevoluteJointModel
+	var start_angle := pitch.get_angle()
 	var slider := _slider_for(1)
 	var from := _slider_point(slider, slider.value)
 
@@ -229,7 +256,7 @@ func test_joint_does_not_move_until_the_slider_is_released() -> void:
 	await _runner.await_input_processed()
 	await _wait_frames(10)
 
-	assert_float(pitch.get_angle()).is_equal(48.0)        # still where it was
+	assert_float(pitch.get_angle()).is_equal(start_angle) # still where it was
 	assert_bool(_queue().is_idle()).is_true()
 	assert_float(slider.value).is_less(0.0)               # the handle did move
 
@@ -274,14 +301,17 @@ func test_gripper_button_click_goes_through_the_queue() -> void:
 
 func test_event_log_names_the_joint_that_hit_its_limit() -> void:
 	await _start_robot()
-	_controller().submit(RotateJointCommandModel.new(_arm().joints[1] as RevoluteJointModel, 500))  # limit is 120
+	# The last joint spins freely, so it reaches its limit before touching anything.
+	var joint := _last_joint()
+	var target := joint.max_angle_deg + 100.0   # beyond the limit
+	_controller().submit(RotateJointCommandModel.new(joint, target))
 	await _wait_until(func() -> bool: return _queue().is_idle() and _arm().is_settled(), "the joint to reach its limit")
 	await _wait_frames(1)
 
 	var text := _event_log_text()
-	assert_str(text).contains("> RotateJoint ZJointPivot1 -> 500.0 deg")
-	assert_str(text).contains("! ZJointPivot1 at max limit")
-	assert_str(text).contains("done: RotateJoint ZJointPivot1 -> 500.0 deg")
+	assert_str(text).contains("> RotateJoint %s -> %.1f deg" % [joint.name, target])
+	assert_str(text).contains("! %s at max limit" % joint.name)
+	assert_str(text).contains("done: RotateJoint %s -> %.1f deg" % [joint.name, target])
 
 
 # --- Placement ---------------------------------------------------------------
@@ -305,7 +335,7 @@ func test_ui_reaches_its_controller_when_the_robot_is_nested_in_another_scene() 
 	await _wait_until(func() -> bool: return _queue().is_idle() and _arm().is_settled(), "the nested robot to finish moving")
 
 	assert_int(started.size()).is_equal(1)
-	assert_str(_event_log_text()).contains("done: RotateJoint ZJointPivot2 -> ")
+	assert_str(_event_log_text()).contains("done: RotateJoint %s -> " % _arm().joints[2].name)
 	assert_float((_arm().joints[2] as RevoluteJointModel).get_angle()).is_equal_approx(10.0, 2.0)
 
 
