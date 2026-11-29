@@ -1,0 +1,73 @@
+\chapter{Additional Material}
+\label{ch:appendix}
+
+\section{Module Map}
+Table~\ref{tab:modules} lists the project sources that the report discusses. Editor import files, materials, and the GdUnit4 addon are omitted. Paths are relative to the repository root.
+
+\begin{longtable}{@{}p{2.3cm}>{\raggedright\arraybackslash}p{6.35cm}>{\raggedright\arraybackslash}p{5.75cm}@{}}
+\caption{Source files by layer.}
+\label{tab:modules}\\
+\toprule
+\textbf{Layer} & \textbf{Path} & \textbf{Responsibility}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{Layer} & \textbf{Path} & \textbf{Responsibility}\\
+\midrule
+\endhead
+Configuration & \path{config/robot.cfg} & Per-joint axis, limits, speed, initial angle, and offset.\\
+Configuration & \path{config/RobotConfig.gd} & Copies a section onto the joint view of the same name.\\
+Domain & \path{domain/arm/ArmModel.gd} & Joints, effector, tip offset, solver, collision port, and the frame step.\\
+Domain & \path{domain/joints/JointModel.gd} & Abstract joint, \texttt{changed}, and owned sensors.\\
+Domain & \path{domain/joints/RevoluteJointModel.gd} & Angle, target, limits, speed, and the two sensors.\\
+Domain & \path{domain/joints/JointDefaults.gd} & Shared default axis, limits, speed, and initial angle.\\
+Domain & \path{domain/kinematics/KinematicsModel.gd} & Abstract \texttt{forward(arm)}.\\
+Domain & \path{domain/kinematics/ForwardKinematicsModel.gd} & Serial composition of offsets and local transforms.\\
+Domain & \path{domain/effectors/EffectorModel.gd} & Abstract tool: grip, release, advance.\\
+Domain & \path{domain/effectors/ParallelGripperModel.gd} & Closure in \([0,1]\) and its speed.\\
+Domain & \path{domain/commands/CommandModel.gd} & \texttt{start}, \texttt{is\_done}, \texttt{drives}, \texttt{describe}.\\
+Domain & \path{domain/commands/RotateJointCommandModel.gd} & One joint, one absolute angle.\\
+Domain & \path{domain/commands/SetGripperCommandModel.gd} & Open or close.\\
+Domain & \path{domain/commands/SetGripperClosureCommandModel.gd} & A closure in \([0,1]\).\\
+Domain & \path{domain/sensors/SensorModel.gd} & \texttt{evaluate} and \texttt{triggered}.\\
+Domain & \path{domain/sensors/JointLimitSensorModel.gd} & Edge on the angle limits.\\
+Domain & \path{domain/sensors/CollisionSensorModel.gd} & Edge on \texttt{blocked}.\\
+Domain & \path{domain/collision/CollisionCheckerModel.gd} & \texttt{is\_blocked} and a contact description.\\
+Control & \path{control/CommandQueue.gd} & One current command, FIFO, start and finish signals.\\
+Control & \path{control/RobotController.gd} & \texttt{submit}, \texttt{jog}, gripper toggle, and \texttt{update}.\\
+Presentation & \path{presentation/RobotSceneView.gd} & Composition root and physics frame.\\
+Presentation & \path{presentation/joints/RobotJointView.gd} & Abstract joint view: create, bind, model.\\
+Presentation & \path{presentation/joints/revolute/RevoluteJointView.gd} & Builds and renders a revolute model.\\
+Presentation & \path{presentation/effectors/EndEffectorView.gd} & Abstract tool view.\\
+Presentation & \path{presentation/effectors/parallel_gripper/scripts/ParallelGripperView.gd} & Maps closure onto the finger geometry.\\
+Presentation & \path{presentation/effectors/parallel_gripper/scripts/GraspView.gd} & Freezes and reparents a body both zones touch.\\
+Presentation & \path{presentation/physics/PhysicsCollisionChecker.gd} & Shape queries for the collision port.\\
+Presentation & \path{presentation/ui/JointAnglePanelView.gd} & Sliders, tip readout, gripper controls.\\
+Presentation & \path{presentation/ui/EventLogView.gd} & Eight-line log of commands and sensors.\\
+Presentation & \path{presentation/scene/camera_3d.gd} & Orbit, pan, and zoom from unhandled input.\\
+Scene & \path{main.tscn} & World, camera, lights, balls, boxes, and the robot instance.\\
+Scene & \path{robot.tscn} & Arm chain, gripper, panel, and log.\\
+\bottomrule
+\end{longtable}
+
+\section{Configuration Keys}
+\texttt{RobotConfig.apply\_section} reads these keys from the joint's section. The value already on the view is the default.
+
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Key} & \textbf{Written onto}\\
+\midrule
+\texttt{offset} & view position, later stored as \texttt{segment\_offset}\\
+\texttt{axis} & \texttt{RevoluteJointView.rotation\_axis}\\
+\texttt{min}, \texttt{max} & angle limits, in degrees\\
+\texttt{speed} & degrees per second\\
+\texttt{initial\_pos} & angle applied by \texttt{configure}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The shipped file sets \texttt{axis} on all four joints, \texttt{min} and \texttt{max} on \texttt{joint2} and \texttt{joint3}, and \texttt{initial\_pos} on \texttt{joint3}. Other keys stay at the defaults in Table~\ref{tab:joints}.
+
+\section{AI Assistance}
+The course asks for an account of generative-AI assistance. This report was drafted with AI assistance in the Cursor editor. Class names, control flow, requirements, and the test counts in Chapter~\ref{ch:testing} were checked against the Godot project at \path{/Users/isakbego/Projects/robot-arm-simulation} and against a GdUnit4 run on 29~November~2026. The repository README states that AI tools were also used while implementing the simulation and that this use is documented as the course requires. The implementation-assistance card, including which tools were used and how the authors reviewed the code, has to be confirmed by Isak Bego and Patrik Landeka. This appendix does not invent that card.

@@ -1,0 +1,11 @@
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+
+A robotic arm is often scripted on the same scene nodes that draw it. A control callback writes a joint angle, the same script polls for limit and contact events, and the only copy of the arm's state lives in the 3D tree. That arrangement is awkward to test and awkward to extend when a new joint, sensor, or tool is added.
+
+This report describes a four-degree-of-freedom revolute arm with a two-finger parallel gripper, built in Godot~4.7 and GDScript for the Design Patterns course at Graz University of Technology. The program is split into configuration, presentation, control, and domain layers, and dependencies point downward. The domain keeps the authoritative state of the arm and does not refer to scene nodes. Discrete user actions are command objects, executed one at a time. Joints, the gripper, and sensors publish changes through signals, which the views and the event log observe. Forward kinematics sits behind a replaceable strategy. Collision queries go through a domain port that a Godot physics adapter implements. The domain and the controller run under GdUnit4 without loading the 3D scene.
+
+In the simulation the operator sets joint angles and gripper closure from a panel, reads the tool-tip position computed by forward kinematics, and sees limit and collision messages in a log. A rigid body can be carried once both gripper fingers touch it. Inverse kinematics and a domain model of grasping are left as future work.
+
+\textbf{Keywords:} design patterns, software architecture, Godot, GDScript, simulation, robotics, command, observer
+\clearpage

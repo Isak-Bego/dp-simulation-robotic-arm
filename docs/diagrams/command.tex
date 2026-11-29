@@ -1,0 +1,21 @@
+\begin{tikzpicture}[
+  font=\footnotesize,
+  cls/.style={draw=accent, line width=0.7pt, align=center, inner sep=4pt},
+  use/.style={-{Stealth[length=1.8mm]}, line width=0.55pt, draw=dark},
+  inh/.style={-{Triangle[open, length=2.3mm, width=2.4mm]}, line width=0.55pt, draw=dark},
+  node distance=6mm
+]
+\node[cls] (rc) at (0,0) {\texttt{RobotController}};
+\node[cls] (q) at (4.5,0) {\texttt{CommandQueue}};
+\node[cls] (cmd) at (8.7,0) {\texttt{CommandModel}};
+\node[cls, align=left] (sub) at (6.55,-2.15) {%
+  \texttt{RotateJointCommandModel}\\[1pt]
+  \texttt{SetGripperCommandModel}\\[1pt]
+  \texttt{SetGripperClosureCommandModel}};
+\node[cls] (recv) at (6.55,-4.15) {\texttt{RevoluteJointModel}, \texttt{EffectorModel}};
+
+\draw[use] (rc) -- node[above, font=\scriptsize] {submit} (q);
+\draw[use] (q) -- node[above, font=\scriptsize] {start / is\_done} (cmd);
+\draw[inh] (sub.north) -- (cmd.south);
+\draw[use] (sub.south) -- node[right, font=\scriptsize] {sets a goal} (recv.north);
+\end{tikzpicture}

@@ -1,0 +1,15 @@
+\begin{tikzpicture}[
+  font=\footnotesize,
+  cls/.style={draw=accent, line width=0.7pt, align=center, inner sep=4pt, text width=5.1cm},
+  use/.style={-{Stealth[length=1.8mm]}, line width=0.55pt, draw=dark}
+]
+\node[cls] (joint) at (0,0) {\texttt{RevoluteJointModel}\\ \texttt{changed}};
+\node[cls] (listeners) at (7.2,0) {\texttt{RevoluteJointView}\\ \texttt{JointAnglePanelView}};
+\node[cls] (sensor) at (0,-1.8) {\texttt{SensorModel}\\ \texttt{triggered}};
+\node[cls] (queue) at (0,-3.6) {\texttt{CommandQueue}\\ command started, command finished};
+\node[cls] (log) at (7.2,-2.7) {\texttt{EventLogView}\\ appends one line};
+
+\draw[use] (joint) -- (listeners);
+\draw[use] (sensor) -- (log);
+\draw[use] (queue) -- (log);
+\end{tikzpicture}

@@ -1,0 +1,17 @@
+\begin{tikzpicture}[
+  font=\footnotesize,
+  cls/.style={draw=accent, line width=0.7pt, align=center, inner sep=4pt},
+  use/.style={-{Stealth[length=1.8mm]}, line width=0.55pt, draw=dark},
+  inh/.style={-{Triangle[open, length=2.3mm, width=2.4mm]}, line width=0.55pt, draw=dark}
+]
+\node[cls] (arm) at (0,0) {\texttt{ArmModel}};
+\node[cls] (port) at (4.6,0) {\texttt{CollisionCheckerModel}};
+\node[cls] (phy) at (10.0,0) {\texttt{PhysicsCollisionChecker}};
+\node[cls] (joint) at (0,-1.6) {\texttt{RevoluteJointModel}};
+\node[cls] (sensor) at (5.3,-1.6) {\texttt{CollisionSensorModel}};
+
+\draw[use] (arm) -- node[above, font=\scriptsize] {is\_blocked} (port);
+\draw[inh] (phy) -- (port);
+\draw[use] (arm) -- node[left, font=\scriptsize] {halt\_at} (joint);
+\draw[use] (joint) -- node[above, font=\scriptsize] {\texttt{blocked}} (sensor);
+\end{tikzpicture}

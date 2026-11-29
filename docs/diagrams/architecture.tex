@@ -1,0 +1,31 @@
+\begin{tikzpicture}[
+  font=\small,
+  layer/.style={
+    draw=accent,
+    line width=0.8pt,
+    rounded corners=2pt,
+    text width=13.4cm,
+    align=left,
+    inner sep=7pt,
+    fill=lightgray
+  },
+  arr/.style={-{Stealth[length=2.2mm]}, line width=0.7pt, draw=accent},
+  node distance=5mm
+]
+\node[layer] (cfg) {%
+  \textbf{Configuration}\enspace \texttt{RobotConfig}, \texttt{robot.cfg}\\[2pt]
+  Writes axis, limits, speed, initial angle, and link offset onto the joint views before the arm model is built. A missing key leaves the value authored in the editor.};
+\node[layer, below=of cfg] (pres) {%
+  \textbf{Presentation}\enspace \texttt{RobotSceneView}, joint and gripper views, panel, event log, \texttt{PhysicsCollisionChecker}, \texttt{GraspView}\\[2pt]
+  Builds the domain from the scene, submits commands, and renders what the models publish. After startup it holds no arm state.};
+\node[layer, below=of pres] (ctrl) {%
+  \textbf{Control}\enspace \texttt{RobotController}, \texttt{CommandQueue}\\[2pt]
+  Accepts commands and jogging, runs one command at a time, then asks the arm to advance by the frame delta.};
+\node[layer, below=of ctrl] (dom) {%
+  \textbf{Domain}\enspace \texttt{ArmModel}, joints, effector, commands, sensors, \texttt{KinematicsModel}, \texttt{CollisionCheckerModel}\\[2pt]
+  Authoritative state and rules. No scene nodes. Upward news is signals only.};
+
+\draw[arr] (cfg) -- (pres);
+\draw[arr] (pres) -- (ctrl);
+\draw[arr] (ctrl) -- (dom);
+\end{tikzpicture}

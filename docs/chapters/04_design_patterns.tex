@@ -1,0 +1,205 @@
+\chapter{Design Patterns}
+\label{ch:patterns}
+
+\section{Pattern Selection}
+The patterns in this chapter are the ones the code uses to keep the layers in Chapter~\ref{ch:architecture} from collapsing back into the scene scripts. Each one answers a problem that showed up while separating the arm's rules from Godot nodes~\cite{gamma1994designpatterns}.
+
+Commands exist because a joint cannot finish its move inside the UI callback that requested it. Observers exist because the domain has to announce a change without holding a view. A strategy exists because the pose of the tip is a calculation the arm should be able to replace. An adapter exists because collision truth, in the running scene, comes from the physics server, and the domain tests need to supply a different answer. Section~\ref{sec:not-patterns} records structures that look similar and are not given those names.
+
+\section{Pattern Overview}
+\begin{table}[H]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+\textbf{Pattern} & \textbf{Role in the project} & \textbf{Problem addressed}\\
+\midrule
+Command &
+\texttt{CommandModel} and its three subclasses, run by \texttt{CommandQueue} &
+Discrete actions take many frames and must keep their order.\\
+Observer &
+\texttt{changed} on joints and the gripper; \texttt{triggered} on sensors; queue signals on the log &
+Views and the log must hear state changes without the domain referring to them.\\
+Strategy &
+\texttt{KinematicsModel}, implemented by \texttt{ForwardKinematicsModel} &
+The tip pose is a calculation the arm aggregate should not own.\\
+Adapter &
+\texttt{CollisionCheckerModel} in the domain, \texttt{PhysicsCollisionChecker} in the scene &
+Contact tests need the physics server in play, and a stand-in in tests.\\
+\bottomrule
+\end{tabularx}
+\caption{Design patterns used in the simulation.}
+\label{tab:patterns}
+\end{table}
+
+\section{Command}
+\label{sec:command}
+
+\subsection{Problem and Motivation}
+A slider release, a typed angle, and a gripper toggle are requests. The joint or the finger then eases toward that request over later frames, limited by its speed. If the panel wrote the target straight onto the model, several quick edits would replace one another, nothing would record the order, and a test of a sequence would have to drive the widgets. The command object is the request, stored and started later by the queue.
+
+\subsection{Structure and Participants}
+Figure~\ref{fig:command} names the participants.
+
+\begin{figure}[H]
+\centering
+\input{diagrams/command}
+\caption{Command in the arm. The open arrow is generalisation. \texttt{CommandQueue} is the invoker, \texttt{RobotController} is the client, and the joint and effector models are the receivers.}
+\label{fig:command}
+\end{figure}
+
+\texttt{CommandModel} declares \texttt{start()}, \texttt{is\_done()}, \texttt{drives()}, and \texttt{describe()}. \texttt{start()} sets a goal and returns. The default \texttt{is\_done()} is true immediately, which is the right answer for a command that does not wait. Motion commands override it. \texttt{drives()} tells the controller which model the running command owns, so \texttt{jog()} will not overwrite that target.
+
+Three concrete commands implement that base.
+\begin{itemize}
+  \item \texttt{RotateJointCommandModel} carries one joint and one angle.
+  \item \texttt{SetGripperCommandModel} opens or closes the effector.
+  \item \texttt{SetGripperClosureCommandModel} sets a closure in the unit interval.
+\end{itemize}
+The queue stores all three as \texttt{CommandModel}. It never branches on a command kind.
+
+\subsection{Implementation}
+Listing~\ref{lst:command} is the rotate command. \texttt{start()} stores nothing in the queue beyond the object itself: it sets the joint target. \texttt{is\_done()} asks the joint whether it has arrived at the angle this command requested. An angle outside the limits counts as arrived at the limit, because that is where the joint clamps the target. A collision is also completion: if the joint is blocked and no longer moving, waiting for the original angle would stall every later command.
+
+\begin{lstlisting}[caption={Rotate command: set a goal, then wait for that goal.},label={lst:command}]
+func start() -> void:
+    _joint.set_target(_target_angle_deg)
+
+func is_done() -> bool:
+    return _joint.is_at(_target_angle_deg) or (_joint.blocked and not _joint.is_moving())
+\end{lstlisting}
+
+The gripper commands follow the same shape. \texttt{SetGripperCommandModel} calls \texttt{grip()} or \texttt{release()} and is done when \texttt{is\_gripping()} matches the requested state and the effector has stopped. \texttt{SetGripperClosureCommandModel} calls \texttt{set\_target\_closure()} and is done when the closure has reached the requested value. \texttt{is\_gripping()} is true whenever the target closure is not zero, so a partial close still counts as engaged.
+
+Two alternatives were set aside. Writing the target from the panel leaves no place to sequence a rotate and then a close, and it ties the test to the widget. A queue of dictionaries, interpreted by a \texttt{match} inside \texttt{CommandQueue}, would put every new action into that \texttt{match}. A new command class is the only file the new action requires, plus the call site that constructs it.
+
+\subsection{Consequences and Trade-offs}
+The queue gives a deterministic order, and the tests in \path{tests/commands/} build commands with no scene. The cost is a class per action. There is no undo and no cancel. A command that has started runs until its goal or until a collision stops it. Jogging a joint the command drives is ignored for the same reason: the command must be able to finish.
+
+\section{Observer}
+\label{sec:observer}
+
+\subsection{Problem and Motivation}
+After \texttt{advance()}, several listeners need the new state: the 3D joint, the slider row, the tip label, the gripper button, and the event log. The domain cannot store those nodes. Polling them from \texttt{\_process} would also miss the point of the split, because the view would have to understand every field that might have changed.
+
+\subsection{Structure and Participants}
+There are two subject sides, both push. Joints and the effector emit \texttt{changed} when their value or their target changes. Sensors emit \texttt{triggered} with a finished sentence. The queue emits \texttt{command\_started} and \texttt{command\_finished}. Figure~\ref{fig:observer} shows who listens.
+
+\begin{figure}[H]
+\centering
+\input{diagrams/observer}
+\caption{Observer wiring. \texttt{changed} refreshes the joint view and the panel. Sensor and queue signals share the event log.}
+\label{fig:observer}
+\end{figure}
+
+\texttt{RevoluteJointView.bind()} connects \texttt{changed} to \texttt{\_render}, which sets the node basis from \texttt{local\_transform()}. The panel connects each joint to its row and to the tip label, and connects the gripper model to the button and the closure slider. \texttt{EventLogView} walks every joint's sensors and the effector's sensors, and connects the queue. Handlers are methods of the view, with nodes bound in, so freeing the view drops the connection. The model is not bound into the callable, which would have been another cycle.
+
+Sensors are notified inside the model's own \texttt{\_notify\_changed()}, by a direct \texttt{evaluate()} call, rather than by subscribing to \texttt{changed}. A subscription back to the joint would keep both objects alive. The sensor holds a \texttt{WeakRef} instead.
+
+\subsection{Implementation}
+Listing~\ref{lst:observer} is the whole subscription the log performs. A new sensor that emits \texttt{triggered}, and a new command that implements \texttt{describe()}, show up in the log with no edit to this function. The log keeps eight lines.
+
+\begin{lstlisting}[caption={The event log subscribes to the queue and to every sensor.},label={lst:observer}]
+func _connect_sources(controller: RobotController) -> void:
+    controller.queue().command_started.connect(_on_command_started)
+    controller.queue().command_finished.connect(_on_command_finished)
+    var arm := controller.arm()
+    for joint in arm.joints:
+        for sensor in joint.sensors:
+            sensor.triggered.connect(_on_sensor_triggered)
+    if arm.effector != null:
+        for sensor in arm.effector.sensors:
+            sensor.triggered.connect(_on_sensor_triggered)
+\end{lstlisting}
+
+A polling log was rejected because a one-frame edge, such as arriving on a limit and leaving it, is easy to skip, and the log would have to read every sensor flag itself. A hand-written listener list was unnecessary: Godot signals already connect, disconnect, and drop with the node~\cite{godotdocs}.
+
+\subsection{Consequences and Trade-offs}
+The domain suites can connect a local callable to \texttt{triggered} or \texttt{changed} and assert the messages, with no UI. The flow is indirect. Finding who reacts to a limit means looking at the subscribers, which today are the log and, for \texttt{changed}, the views and the panel. The arm deliberately has no fan-in signal that would re-emit every part, for the cycle reason above. Callers that want all events walk the parts, as the log does.
+
+\section{Strategy}
+\label{sec:strategy}
+
+\subsection{Problem and Motivation}
+The tip position is a pure function of the joint chain and the tip offset. Putting those formulas inside \texttt{ArmModel} would mix the aggregate's bookkeeping with one geometric algorithm, and a second algorithm would have to edit the aggregate. The panel needs the tip whenever a joint changes. It asks the arm, and the arm asks the installed solver.
+
+\subsection{Structure and Participants}
+\texttt{ArmModel} is the context. \texttt{KinematicsModel} is the strategy, with a single abstract method \texttt{forward(arm)}. \texttt{ForwardKinematicsModel} is the only implementation. Figure~\ref{fig:strategy} shows the split. Inverse kinematics is not implemented; the interface is where it would be added, and the current method computes a pose from the joints rather than joints from a pose.
+
+\begin{figure}[H]
+\centering
+\input{diagrams/strategy}
+\caption{Kinematics strategy. The solver sees each joint only through \texttt{local\_transform()}.}
+\label{fig:strategy}
+\end{figure}
+
+\subsection{Implementation}
+Listing~\ref{lst:strategy} is the whole solver. The loop never reads an axis or an angle. A future joint kind that implements \texttt{local\_transform()} participates with no change here. The panel formats \texttt{end\_effector\_transform().origin} to two decimal places.
+
+\begin{lstlisting}[caption={Forward kinematics along the serial chain.},label={lst:strategy}]
+func forward(arm: ArmModel) -> Transform3D:
+    var t := Transform3D.IDENTITY
+    for joint in arm.joints:
+        t = t.translated_local(joint.segment_offset)
+        t = t * joint.local_transform()
+    return t.translated_local(arm.tip_offset)
+\end{lstlisting}
+
+Inlining this loop in \texttt{ArmModel} was the alternative. It is shorter by one class for as long as there is a single solver. The class is what keeps the test \path{tests/kinematics/test_forward_kinematics.gd} pointed at the algorithm rather than at the aggregate, and what keeps a second solver from editing \texttt{ArmModel}.
+
+\subsection{Consequences and Trade-offs}
+The solver is swappable at the one call \texttt{set\_kinematics()}. The indirection is one virtual call per tip query. The query passes the whole arm, so the solver can read joint offsets and the tip offset. That is a wider argument than a bare angle list, and it matches the data the composition actually needs. Only forward kinematics exists today, so the strategy has a single concrete class. The seam is still the one the rest of the arm is written against.
+
+\section{Adapter}
+\label{sec:adapter}
+
+\subsection{Problem and Motivation}
+Stopping a joint before it enters a wall depends, in the running game, on Godot's physics space: shape queries, collision layers, and body identifiers. Putting those types in \texttt{ArmModel} would make every domain test construct a physics world. The arm only needs a yes-or-no answer and a short description of the contact.
+
+\subsection{Structure and Participants}
+\texttt{CollisionCheckerModel} is the port the domain owns. Callers ask whether the arm is blocked and, if so, for a description of the contact. \texttt{PhysicsCollisionChecker} is the adapter. It extends the port and translates a shape query into that answer. \texttt{ArmModel} calls the port around each revolute step. Figure~\ref{fig:adapter} keeps the sensor on a separate arrow. \texttt{CollisionSensorModel} does not call the checker. It watches the \texttt{blocked} flag that \texttt{halt\_at()} sets, and emits \texttt{triggered} on the edge.
+
+The port's own comment also calls it a strategy, because a test can install another checker. This report keeps the name adapter for the physics class, which is the object that wraps an engine API. The kinematics strategy in Section~\ref{sec:strategy} is the only strategy section.
+
+\begin{figure}[H]
+\centering
+\input{diagrams/adapter}
+\caption{Collision port. The physics checker is the scene-side adapter. The sensor observes the flag the arm sets after a refused step.}
+\label{fig:adapter}
+\end{figure}
+
+\subsection{Implementation}
+Listing~\ref{lst:adapter} is the rollback. The checker is read twice: once before the step, once after. A pose that is already touching may still move, so the arm can leave the overlap. A pose that was free and becomes blocked is undone. \texttt{PhysicsCollisionChecker} casts each link's shapes against the blocking mask, skips the neighbouring links, and records the names of the two bodies for \texttt{describe\_contact()}.
+
+\begin{lstlisting}[caption={A joint step is kept only when it does not enter a new contact.},label={lst:adapter}]
+func _advance_joint(joint: JointModel, delta: float) -> void:
+    var revolute := joint as RevoluteJointModel
+    if _collision_checker == null or revolute == null:
+        joint.advance(delta)
+        return
+    var already_touching := _collision_checker.is_blocked()
+    var previous := revolute.get_angle()
+    revolute.advance(delta)
+    if not already_touching and _collision_checker.is_blocked():
+        revolute.halt_at(previous, _collision_checker.describe_contact())
+    else:
+        revolute.clear_blocked()
+\end{lstlisting}
+
+\texttt{tests/collision/test\_collision\_guard.gd} installs a checker whose \texttt{is\_blocked()} is true past 30 degrees. No physics server is involved. Calling the physics server from the joint model was the rejected alternative.
+
+\subsection{Consequences and Trade-offs}
+Domain tests choose the contact answer. The scene test of the real arm still needs the real checker, and the shape query ignores neighbours by index, which assumes the segment list is in chain order. The rollback is one step of motion, so a fast joint can stop up to one speed step short of the surface, and a tunnelling case thinner than that step is not modelled. The sensor text is only as specific as \texttt{describe\_contact()}.
+
+\section{Choices That Are Not Patterns}
+\label{sec:not-patterns}
+\texttt{JointModel}, \texttt{EffectorModel}, and \texttt{SensorModel} are abstract bases. Subclasses implement \texttt{local\_transform()}, \texttt{advance()}, \texttt{grip()}, or \texttt{evaluate()} themselves. A template method would place a fixed algorithm in the base and call overridable steps. The bases do not do that. \texttt{\_notify\_changed()} is shared bookkeeping: emit \texttt{changed}, then evaluate sensors. The motion algorithm lives in the subclass.
+
+\texttt{RobotController} exposes \texttt{submit()}, \texttt{jog()}, \texttt{toggle\_gripper()}, and \texttt{update()}. That is a small control API. A façade would be warranted if callers otherwise had to drive a large subsystem by hand. Callers already talk to one queue and one arm. \texttt{RobotSceneView} is the composition root: it reads the scene, builds the models, and steps the controller. It is not a mediator. The views already reach their models through signals and reach the controller through \texttt{submit()}.
+
+No factory and no string registry construct joints. \texttt{RobotSceneView} calls \texttt{create\_model()} on the joint and effector views it finds in the tree. Adding a kind means a new view scene that implements that method, placed in the chain. The editor, rather than a table of type names, is the registry.
+
+\section{Integration Between Patterns}
+A slider release uses command, observer, and strategy in one path. The panel builds a \texttt{RotateJointCommandModel} and submits it. The queue starts it, which sets the joint target. \texttt{ArmModel.advance()} moves the joint, and the joint emits \texttt{changed}. The joint view updates its basis. The panel's tip label calls \texttt{end\_effector\_transform()}, which delegates to \texttt{ForwardKinematicsModel}. The log hears \texttt{command\_started} and, when the joint arrives, \texttt{command\_finished}.
+
+A wall adds the adapter to that path. The advance asks \texttt{CollisionCheckerModel}. In the scene, \texttt{PhysicsCollisionChecker} answers from the physics space. \texttt{halt\_at()} stops the joint and raises \texttt{blocked}. \texttt{CollisionSensorModel} emits \texttt{triggered} because of that flag, and the same log prints the contact line. The rotate command reports itself done, and the queue is free for the next command. The four patterns meet on that one refused step: the command's completion rule, the sensor's signal, the solver if the panel refreshes the tip, and the port that decided the step was illegal.

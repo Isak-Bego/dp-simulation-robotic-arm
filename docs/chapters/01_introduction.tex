@@ -1,0 +1,35 @@
+\chapter{Introduction}
+\label{ch:introduction}
+
+\section{Motivation}
+An interactive robot simulation has to keep several kinds of behaviour in step: continuous joint motion, discrete operator commands, a kinematic chain, and sensor messages that other parts of the program need to hear. In a scene-based engine the shortest path is to put all of that in the scripts attached to the 3D nodes. The slider then writes the mesh transform, the same node checks its own limits, and a test of the motion has to load the whole scene.
+
+This project is the practical part of the Design Patterns course (448.059 / INP.307UF) at the Institute of Technical Informatics, Graz University of Technology. The simulation is a reason to apply patterns to a concrete structure~\cite{gamma1994designpatterns}. The arm is a serial chain of revolute joints with a parallel gripper, implemented in Godot~4.7 with GDScript~\cite{godotdocs}. The source is the repository \path{Isak-Bego/dp-simulation-robotic-arm}. The design goal is that the rules of the arm live in a scene-free domain, so they can be constructed, stepped, and checked without a viewport.
+
+\section{Objectives}
+The project aims to:
+\begin{itemize}
+  \item implement an interactive robotic arm simulation;
+  \item separate interface, control logic, and simulation responsibilities;
+  \item apply selected design patterns to address concrete design problems;
+  \item provide an extensible foundation for additional joints, sensors, and control features.
+\end{itemize}
+
+A further working objective follows from the separation: the domain model and the controller must be runnable in automated tests that never instance \path{robot.tscn}.
+
+\section{Scope}
+The delivered simulation includes:
+\begin{itemize}
+  \item a serial arm of four revolute joints and a two-finger parallel gripper;
+  \item joint-space commands, queued and executed one at a time, including open, close, and partial gripper closure;
+  \item forward kinematics, shown as a tool-tip readout on the control panel;
+  \item a joint-limit sensor and a collision sensor on each revolute joint, with messages in an on-screen log;
+  \item per-joint overrides in \path{config/robot.cfg};
+  \item a presentation-layer grasp that carries a rigid body once both finger zones touch it;
+  \item GdUnit4 suites for the domain, the controller, and the assembled scene~\cite{gdunit4}.
+\end{itemize}
+
+The following are outside the current system. Inverse kinematics and any control that takes a Cartesian target for the tool tip. Saved trajectories and undo. A prismatic joint, or any joint kind other than revolute: the joint base is written so another kind can supply its own transform, and no such kind is implemented. A domain model of grasping: holding an object is done by freezing and reparenting a physics body in the gripper view.
+
+\section{Document Structure}
+Chapter~\ref{ch:requirements} states what the simulation is required to do and the constraints it is built under. Chapter~\ref{ch:architecture} describes the layers and follows one operator action from the panel to the moving arm. Chapter~\ref{ch:patterns} explains the four patterns that structure those layers, and records design choices that were deliberately left unlabelled. Chapter~\ref{ch:implementation} covers the scene, the joint configuration, and the difficulties that shaped the code. Chapter~\ref{ch:testing} reports how the behaviour was checked and where the checks stop. Chapter~\ref{ch:conclusion} summarises the result and the work left open.

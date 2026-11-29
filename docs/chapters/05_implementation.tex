@@ -1,0 +1,89 @@
+\chapter{Implementation}
+\label{ch:implementation}
+
+\section{Development Environment}
+Table~\ref{tab:environment} lists the tools used to build and check the simulation. The project feature flag in \path{project.godot} is Godot~4.7. The run reported in Chapter~\ref{ch:testing} used Godot~4.7.2 stable. GDScript is the engine's typed scripting language; the domain classes use \texttt{class\_name} and static types. The 3D physics engine is Jolt, selected by the project setting \texttt{3d/physics\_engine}~\cite{joltphysics,godotdocs}.
+
+\begin{table}[H]
+\centering
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Tool / technology} & \textbf{Version / role}\\
+\midrule
+Godot Engine & 4.7 project; 4.7.2 stable used to run the tests\\
+GDScript & Engine language, statically typed\\
+Git & Source control; GitHub \path{Isak-Bego/dp-simulation-robotic-arm}\\
+GdUnit4 & 7.0.0, bundled under \path{addons/gdUnit4}~\cite{gdunit4}\\
+Jolt Physics & 3D engine selected in \path{project.godot}\\
+\bottomrule
+\end{tabular}
+\caption{Development environment.}
+\label{tab:environment}
+\end{table}
+
+\section{Scene and Node Structure}
+\texttt{main.tscn} is the main scene. Under its root it instances the environment, \texttt{robot.tscn}, a \texttt{Camera3D} with \path{presentation/scene/camera_3d.gd}, two directional lights, five balls, and two boxes. The balls sit on the object physics layer. The boxes are part of the workspace geometry.
+
+\texttt{robot.tscn} carries \texttt{RobotSceneView}. Its chain, from the root downward, is \texttt{joint1}, \texttt{joint2}, \texttt{joint3}, \texttt{joint4}, and \texttt{ParallelGripper2}. A base mesh is a child of the root and is not a joint. Visual rods (\texttt{link1}, \texttt{link2}, \texttt{link3}) sit under the joints and are not joints either. \texttt{EventLog2} and \texttt{JointAnglePanel2} are canvas layers on the robot, so their \texttt{owner} is the robot root when the packed scene is instanced.
+
+On ready, \texttt{RobotSceneView} applies \texttt{RobotConfig}, builds the arm, installs the forward solver and the physics checker, and constructs the controller. Each physics frame asks that controller to update. Listing~\ref{lst:build} is the chain walk. \texttt{collect\_joints} is a depth-first search for \texttt{RobotJointView} nodes, so the order is the nesting order.
+
+\begin{lstlisting}[caption={The scene is read once into \texttt{ArmModel}.},label={lst:build}]
+for joint_view in collect_joints(root):
+    _check_link(joint_view, parent)
+    var joint := joint_view.create_model()
+    arm.add_joint(joint, joint_view.position)
+    joint_view.bind(joint)
+    parent = joint_view
+\end{lstlisting}
+
+The effector is handled the same way after the loop. Its position becomes \texttt{tip\_offset}. \texttt{set\_effector} does not touch that offset: the tip offset is geometry of the arm, and it stays if the tool is replaced.
+
+\section{Joint Configuration and Movement}
+\texttt{JointDefaults} supplies the values a revolute view and a revolute model share before any override: axis \((0,0,1)\), limits \(\pm 360^\circ\), speed \(150^\circ/\mathrm{s}\), initial angle \(0^\circ\). \path{config/robot.cfg} is then copied onto the views by node name. Table~\ref{tab:joints} is the effective setup. A key that the file omits stays at the default. Speed is never set in the file, so every joint uses \(150^\circ/\mathrm{s}\). The gripper closure speed is the model default, \(1.5\) closure units per second, from fully open to fully closed.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+\textbf{Joint} & \textbf{Offset (m)} & \textbf{Axis} & \textbf{Limits} & \textbf{Initial}\\
+\midrule
+joint1 & \((0,\,1.2,\,0)\) & \(+Y\) & \(\pm 360^\circ\) & \(0^\circ\)\\
+joint2 & \((0,\,3.9,\,0)\) & \(+Z\) & \(\pm 120^\circ\) & \(0^\circ\)\\
+joint3 & \((0,\,3.9,\,0)\) & \(+Z\) & \(\pm 120^\circ\) & \(90^\circ\)\\
+joint4 & \((0,\,3.24,\,0)\) & \(+Y\) & \(\pm 360^\circ\) & \(0^\circ\)\\
+\bottomrule
+\end{tabular}
+\caption{Joint geometry after \texttt{robot.cfg} is applied. Offsets are the view positions stored as \texttt{segment\_offset}. The gripper sits \(1\,\mathrm{m}\) above \texttt{joint4}, and that vector is \texttt{tip\_offset}.}
+\label{tab:joints}
+\end{table}
+
+\texttt{RevoluteJointModel.configure()} normalises a non-zero axis, swaps a minimum that sits above the maximum, clamps both limits into \([-360^\circ, 360^\circ]\), and replaces a non-positive speed with \(150^\circ/\mathrm{s}\). Each rejection is reported with \texttt{push\_error}. The point of the replacement is the queue: a joint that cannot reach its target would leave \texttt{is\_done()} false forever. \texttt{advance()} moves the current angle toward the target with \texttt{move\_toward}, capped by speed times delta, and emits \texttt{changed}.
+
+\texttt{RevoluteJointView} captures its basis in \texttt{\_ready} as \texttt{rest\_basis}, before any model rotation is applied. Rendering sets \texttt{basis = rest\_basis * local\_transform().basis}. The child meshes may be rotated inside the joint scene; the chain check cares about the joint node's own basis.
+
+The gripper model stores a closure in \([0,1]\). \texttt{ParallelGripperView} maps that number onto the bar length between the open and closed lengths authored on the view, and shifts the finger parts to the ends of the bar.
+
+\section{Target Selection and End-effector Control}
+Targets are joint angles and a gripper closure. The panel does not accept a Cartesian point.
+
+A joint row takes its slider range from the model limits, which are the limits actually enforced. While the handle is dragged, a shared flag suppresses both command submission and row refreshes, and the numeric field shows the candidate angle. Release submits one \texttt{RotateJointCommandModel}. Enter in the numeric field submits the same command. A slider change that is not a drag submits as well. The tip label is not an input. It prints \texttt{end\_effector\_transform().origin}.
+
+The gripper button submits \texttt{SetGripperCommandModel}. Its pressed state is written back from the model on every \texttt{changed}, with \texttt{set\_pressed\_no\_signal}, so the refresh does not submit another command. The closure slider submits \texttt{SetGripperClosureCommandModel} on release. \texttt{RobotController.toggle\_gripper()} is the same command, for a caller that is not the button.
+
+\section{Implementation Challenges}
+Five difficulties shaped the code.
+
+The drawn chain and the kinematic chain are the same data only if the scene matches the assumptions of \texttt{forward()}. \texttt{\_check\_link} reports an error when a joint or the effector is not a direct child of the previous link, and when the node is rotated or scaled at rest. The offset stored on the model is the node's position alone. The scene suite checks that the computed tip matches the gripper node's global position before and after a move.
+
+Domain objects are reference-counted. A sensor that connected to its joint, or an arm that re-emitted the joints' signals through lambdas, would form a cycle and leak. Sensors are stored on the part, called from \texttt{\_notify\_changed()}, and hold the joint by \texttt{WeakRef}. The arm test releases the arm and expects the parts to be freed.
+
+A running command must reach the angle it set. \texttt{jog()} asks the queue \texttt{is\_driving(joint)} and returns without moving that joint. The controller test covers a jog that would otherwise pull the target away.
+
+Physics bodies are registered with the space after the first physics step. The startup overlap check is deferred to the second \texttt{\_physics\_process}. If the arm is already in contact, the view warns that collision protection stays off until a free step clears it. That matches the rollback rule: an overlapping pose is allowed to move.
+
+Squeezing a rigid body between scripted fingers is unstable, so \texttt{GraspView} does not rely on contact forces. When the closure is increasing and every finger zone named \texttt{Zone} overlaps the same \texttt{RigidBody3D}, the view calls \texttt{hold()} on the gripper model, freezes the body, and reparents it to the gripper. Opening reparents it back and unfreezes it. A further close while a body is held calls \texttt{hold()} again so the fingers do not drive into it. This logic lives entirely in the presentation layer.
+
+\section{Selected Code}
+The listings in Chapter~\ref{ch:patterns} are the command completion rule, the log subscriptions, the kinematics loop, and the collision rollback. Listing~\ref{lst:build} is the composition root. The rest of the behaviour is in the repository under \path{domain/}, \path{control/}, and \path{presentation/}. The tests mirror those directories.

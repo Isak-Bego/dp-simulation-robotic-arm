@@ -1,0 +1,5 @@
+2026-11-29T20:30:14.208Z | INFO | Starting MCP MSSQL Server from: /Users/isakbego/.npm/_npx/ffdd41263fd07c20/node_modules/@liangshanli/mcp-server-mssqlserver/src/server-final.js
+2026-11-29T20:30:14.209Z | INFO | Starting MCP MSSQL Server with environment: | {"MSSQL_SERVER":"3.75.248.165","MSSQL_PORT":"1433","MSSQL_USER":"sa","MSSQL_DATABASE":"mfassetmgmt","MSSQL_SCHEMA":"dbo","MSSQL_ENCRYPT":"false","MSSQL_TRUST_SERVER_CERTIFICATE":"true"}
+2026-11-29T20:30:14.211Z | INFO | MCP MSSQL Server process started with PID: 98624
+2026-11-29T20:30:14.211Z | INFO | Signal handlers registered for SIGINT and SIGTERM
+2026-11-29T20:30:14.211Z | INFO | Press Ctrl+C to gracefully shutdown the server

@@ -1,0 +1,43 @@
+\chapter{Requirements}
+\label{ch:requirements}
+
+The requirements below describe the system that was built. An earlier outline of this report asked for a control that places the tool tip at a chosen Cartesian position. The arm is driven in joint space. The panel displays the tip; it does not accept a tip target. Cartesian placement is recorded as future work in Chapter~\ref{ch:conclusion}.
+
+\section{Functional Requirements}
+\begin{longtable}{@{}p{1.5cm}p{13.2cm}@{}}
+\caption{Functional requirements of the simulation.}
+\label{tab:requirements}\\
+\toprule
+\textbf{ID} & \textbf{Requirement}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Requirement}\\
+\midrule
+\endhead
+FR-01 & The operator drives the arm from a panel: one slider and a numeric field per revolute joint, a gripper toggle, and a slider for gripper closure. \\
+FR-02 & Releasing a joint slider, or confirming a typed angle, enqueues one rotate command for that joint. While the handle is dragged, the row shows the chosen angle and the joint stays still. \\
+FR-03 & The gripper toggle and the closure slider enqueue gripper commands. The button label follows the gripper model, including a toggle that was submitted from elsewhere. \\
+FR-04 & Commands run one at a time, in submission order. A command finishes when its own goal is reached, or when a collision has stopped the joint short of that goal. \\
+FR-05 & Each revolute joint eases toward its target at a configured speed and remains inside its angular limits. \\
+FR-06 & The panel shows the tool-tip position from forward kinematics and refreshes it when a joint changes. \\
+FR-07 & Limit crossings and collision stops, together with the start and finish of each command, appear in the event log. The domain code does not refer to the log. \\
+FR-08 & Axis, limits, speed, initial angle, and link offset of a joint can be set in \path{config/robot.cfg}, matched by node name. A missing key keeps the value authored on the joint view. \\
+FR-09 & A new joint, effector, sensor, or command is added as a new class on the existing bases. There is no central type registry to edit. \\
+FR-10 & While the gripper is closing, a rigid body touched by both finger zones is held and carried until the gripper opens. \\
+\bottomrule
+\end{longtable}
+
+\section{Non-functional Requirements}
+\begin{itemize}
+  \item \textbf{Maintainability.} Each class has one responsibility. Domain types end in \texttt{Model}, scene types end in \texttt{View}, and the controller and the queue keep their own names.
+  \item \textbf{Extensibility.} A new behaviour is a new subclass. The queue, the arm aggregate, and the forward-kinematics solver stay on the abstract bases.
+  \item \textbf{Usability.} The panel previews a dragged angle before the arm moves, the tip readout is in the arm's own frame, and log lines name the joint. Camera motion uses input that the sliders have already declined, so dragging a slider does not orbit the view.
+  \item \textbf{Modularity.} Presentation, control, and domain are separate directories. The domain and the control layer do not reference scene nodes. Upward news travels by signals.
+  \item \textbf{Testability.} Arm state, commands, kinematics, sensors, and the controller can be constructed and stepped with no scene loaded.
+\end{itemize}
+
+\section{Constraints and Assumptions}
+The simulation runs on Godot~4.7 with GDScript~\cite{godotdocs}. The project feature flag is \texttt{4.7}. The 3D physics engine selected in \path{project.godot} is Jolt Physics~\cite{joltphysics}. No native plugin is added beyond the engine. Tests use the GdUnit4 addon shipped in the repository~\cite{gdunit4}. The course report is an A4 document; the program itself is the Git repository named above.
+
+The arm is assumed to be one serial chain. Each joint view, and the effector view, is a direct child of the previous link and has an identity basis at rest. Only the node's position is used as the link offset. The physics layers are named in the project: environment, robot, and objects. The arm refuses steps into the environment layer and into itself. Objects, including the balls in the main scene, may be pushed. Collision protection is suspended while the start pose is already in contact, so the arm can move clear. Grasping is a presentation behaviour on top of the gripper model, as described in Chapter~\ref{ch:implementation}.

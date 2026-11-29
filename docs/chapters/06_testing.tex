@@ -1,0 +1,65 @@
+\chapter{Testing and Evaluation}
+\label{ch:testing}
+
+\section{Testing Strategy}
+Tests use GdUnit4~7.0.0~\cite{gdunit4}. Suites under \path{tests/} that do not load a scene construct models, commands, and a controller directly and step them with a fixed delta. \path{tests/presentation/test_robot_scene.gd} instances \texttt{robot.tscn}, drives the sliders and the gripper button with a simulated mouse, and reads the panel and the log. The collision suite does not load physics. It installs a \texttt{CollisionCheckerModel} that reports a wall past \(30^\circ\).
+
+A headless run on 29~November~2026, with Godot~4.7.2 stable, executed 11 suites and 91 cases: 0 failures, 0 errors, 0 skipped. The command was \path{addons/gdUnit4/runtest.sh -a tests}. GdUnit wrote \path{reports/report_17/}. The scene suite prints \texttt{ERROR} lines on purpose, for the chain-layout and owner checks it asserts. Those lines are expected, and the cases that trigger them passed. After exit code~0 the engine reported leaked objects during process shutdown. That warning is outside the 91 cases.
+
+The archived \path{reports/report_15/} run of 25~November~2026 passed 84 cases and does not contain \path{test_set_gripper.gd} or \path{test_collision_guard.gd}. Those suites exist in the tree that this report describes, and they are included in the 91.
+
+\section{Test Cases}
+\begin{longtable}{@{}p{1.05cm}p{5.55cm}>{\raggedright\arraybackslash}p{6.0cm}p{1.15cm}@{}}
+\caption{GdUnit4 suites in the 29~November~2026 run. The result column is the case count; every case passed.}
+\label{tab:tests}\\
+\toprule
+\textbf{ID} & \textbf{Suite} & \textbf{What is asserted} & \textbf{Cases}\\
+\midrule
+\endfirsthead
+\toprule
+\textbf{ID} & \textbf{Suite} & \textbf{What is asserted} & \textbf{Cases}\\
+\midrule
+\endhead
+T-01 & \texttt{test\_revolute\_joint} &
+Limits, clamping, speed-capped \texttt{advance}, jogging, \texttt{changed}, and rejection of a zero axis, an inverted range, and a non-positive speed. &
+23\\
+T-02 & \texttt{test\_forward\_kinematics} &
+Tip offset alone, one joint rotating the tip, and a segment offset applied before the joint rotation. &
+3\\
+T-03 & \texttt{test\_arm\_model} &
+Joint order, per-joint sensors, \texttt{advance} of a joint and of the effector, the kinematics delegation, and freeing the aggregate. &
+9\\
+T-04 & \texttt{test\_arm\_integration} &
+A queued sequence reaches the expected pose, and commands do not run out of order. No scene is loaded. &
+2\\
+T-05 & \texttt{test\_command\_queue} &
+A rotate command is done at its own angle, including at a limit. A stop elsewhere does not finish it. The queue runs one command at a time. &
+11\\
+T-06 & \texttt{test\_set\_gripper} &
+Closure is set and clamped to \([0,1]\). The command stays unfinished until the gripper arrives. \texttt{drives} names that gripper only. &
+4\\
+T-07 & \texttt{test\_joint\_limit\_sensor} &
+Entering the maximum, entering the minimum, staying there without a second report, leaving, and arriving by easing. &
+5\\
+T-08 & \texttt{test\_robot\_controller} &
+A submitted command moves on the next update. Jogging stops when it is not called, and it yields to the running command. The gripper toggle flips through the queue. &
+6\\
+T-09 & \texttt{test\_parallel\_gripper\_model} &
+Open start, grip and release targets, clamping, speed-capped closure, \texttt{changed}, and replacement of a non-positive speed. &
+11\\
+T-10 & \texttt{test\_collision\_guard} &
+With a fake wall at \(30^\circ\), the joint stops at or before the wall, the rotate command finishes, and a move back toward \(0^\circ\) clears the block. &
+3\\
+T-11 & \texttt{test\_robot\_scene} &
+Views bound to the arm, tip matched to the drawn gripper, one command on slider release, no motion during the drag, the gripper button, the log, nested owner lookup, and reported chain and owner errors. &
+14\\
+\bottomrule
+\end{longtable}
+
+\section{Evaluation}
+The functional requirements in Table~\ref{tab:requirements} are met inside the limits of these suites. Joint motion, sequencing, gripper closure, forward kinematics, limit messages, and the panel wiring are executed. The collision rollback is executed against a fake checker, not against the Jolt world in \texttt{main.tscn}. The grasp path in \texttt{GraspView} has no GdUnit suite. Usability of the camera and of the drag preview is covered for the slider by T-11, and the camera script itself is not unit-tested.
+
+Modularity holds in the way the suites are split. T-04 and T-08 build an arm and a controller with no nodes. T-10 replaces the physics adapter without editing \texttt{ArmModel}. Extensibility is structural: the tests instantiate the concrete revolute and gripper types, and nothing in the suite list is a registry of type names. A new joint kind would need a new suite; the existing solver tests would still call \texttt{local\_transform()}.
+
+\section{Limitations}
+Inverse kinematics is absent, so FR-style Cartesian targeting is not tested because it is not implemented. The grasp is a freeze-and-reparent workaround, and a body that only one finger touches is ignored. Collision protection is off while the start pose is already touching. The rollback can leave a gap of up to one speed step, and it does not model tunnelling. \texttt{reports/} contains earlier runs, including failed cases from development; those directories are history, and the result this chapter uses is the 91-case run above. Shutdown leak warnings from the engine are not cleaned up by the suites.

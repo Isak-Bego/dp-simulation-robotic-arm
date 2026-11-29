@@ -1,7 +1,14 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
-/docs/
+
+# Written report: keep LaTeX sources and the compiled PDF; ignore build artifacts
+/docs/**
+!/docs/**/
+!/docs/*.tex
+!/docs/*.pdf
+!/docs/**/*.tex
+!/docs/**/*.pdf
 
 # GdUnit4 test run artifacts
 /reports/

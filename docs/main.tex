@@ -1,0 +1,23 @@
+% Compile with pdfLaTeX (Overleaf default). No shell escape required.
+\documentclass[11pt,a4paper,oneside]{report}
+\input{preamble}
+\begin{document}
+\input{frontmatter/titlepage}
+\pagenumbering{roman}
+\input{frontmatter/abstract}
+\tableofcontents
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+\input{chapters/01_introduction}
+\input{chapters/02_requirements}
+\input{chapters/03_architecture}
+\input{chapters/04_design_patterns}
+\input{chapters/05_implementation}
+\input{chapters/06_testing}
+\input{chapters/07_conclusion}
+\printbibliography
+\appendix
+\input{appendices/appendix_a}
+\end{document}

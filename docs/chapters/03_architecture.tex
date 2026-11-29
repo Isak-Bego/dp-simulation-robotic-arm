@@ -1,0 +1,57 @@
+\chapter{System Architecture}
+\label{ch:architecture}
+
+\section{Architectural Overview}
+The program is arranged in four parts: configuration, presentation, control, and domain. Source dependencies point downward. Presentation knows about control and domain. Control knows about domain. Domain knows about neither, and neither domain nor control mentions a scene node. When the domain or the queue has something to report, it emits a signal. Views subscribe. They do not get polled.
+
+Configuration is applied one step earlier than the domain exists. On ready, \texttt{RobotSceneView} asks \texttt{RobotConfig} to copy \path{config/robot.cfg} onto the joint views. It then builds \texttt{ArmModel} from those views, installs \texttt{ForwardKinematicsModel} and a \texttt{PhysicsCollisionChecker}, and hands the arm to a \texttt{RobotController}. From that moment the scene is a blueprint that has already been read. Figure~\ref{fig:architecture} shows the layers.
+
+\begin{figure}[H]
+\centering
+\input{diagrams/architecture}
+\caption{Layers of the robotic arm simulation. Arrows are compile-time dependencies. Signals travel back from the domain and the queue to the views and are not drawn as dependencies.}
+\label{fig:architecture}
+\end{figure}
+
+\texttt{ArmModel} is the aggregate. It owns the ordered joints, the effector, the tip offset, the kinematics strategy, and the collision port. Sensors are not stored on the arm. Each revolute joint attaches its own limit sensor and collision sensor, and observers walk \texttt{joint.sensors}. The arm has no aggregate signal of its own: relaying the parts' signals through the arm would make the arm and the joints reference each other, and the reference-counted objects would never be freed.
+
+\section{Subsystems}
+\subsection{Presentation and User Interface}
+\texttt{main.tscn} is the scene the project runs. It instances \texttt{robot.tscn}, the environment, a camera, two lights, five balls, and two boxes. \texttt{robot.tscn} is the arm: a base mesh, four nested revolute joint views, link rods, a parallel gripper, \texttt{JointAnglePanelView}, and \texttt{EventLogView}.
+
+\texttt{RobotSceneView}, the script on the robot root, is the composition root. It discovers every \texttt{RobotJointView} under itself and the single \texttt{EndEffectorView}. Each view creates its domain model with \texttt{create\_model()}, the arm stores that model, and \texttt{bind()} subscribes the view to the model's \texttt{changed} signal. The view then only renders.
+
+The panel waits one frame so the arm exists, then finds its controller through the scene \texttt{owner} rather than through the tree's current scene. That stays valid when \texttt{robot.tscn} is instanced inside \texttt{main.tscn}. A UI node whose owner is not a \texttt{RobotSceneView} is reported as a wiring error. The panel builds one row per revolute joint, a tip label, a gripper button, and a closure slider. Rows, the tip label, and the gripper controls subscribe to \texttt{changed}. The camera orbits, pans, and zooms from \texttt{\_unhandled\_input}, so a slider that has accepted the mouse event does not also move the camera.
+
+\subsection{Control and Command Layer}
+\texttt{RobotController} is scene-free. It is given a finished \texttt{ArmModel}. \texttt{submit()} enqueues a \texttt{CommandModel}. \texttt{jog()} pushes a joint's target by one speed step, and it skips a joint the running command owns. Opening or closing the gripper is a \texttt{SetGripperCommandModel} passed to \texttt{submit()}. The frame step runs the queue first and then advances the arm by the frame delta. Starting a command before that advance means a command begun this frame already moves this frame.
+
+\texttt{CommandQueue} holds a FIFO of commands and at most one current command. \texttt{update()} retires the current command when \texttt{is\_done()} is true, emits \texttt{command\_finished}, and only then starts the next, emitting \texttt{command\_started}. It does not interpolate. Motion happens in the domain.
+
+\subsection{Arm and Kinematics}
+A joint's contribution to the chain is \texttt{segment\_offset} plus \texttt{local\_transform()}. For a revolute joint the transform is a rotation about its axis by the current angle. \texttt{ForwardKinematicsModel} walks the joints in order, translating by each offset and multiplying by each local transform, then translating by \texttt{tip\_offset}. \texttt{ArmModel.end\_effector\_transform()} delegates to whatever \texttt{KinematicsModel} was installed.
+
+\texttt{advance(delta)} eases every moving joint and, if present, the moving effector. A revolute step is capped by \texttt{rotation\_speed\_deg}. A gripper step is capped by \texttt{closing\_speed}, in closure units per second. Limits are applied when a target is set, so a command that asks for an angle past a limit is done when the joint sits on that limit.
+
+\subsection{Sensors and Events}
+\texttt{SensorModel} defines one signal, \texttt{triggered(message)}, and an abstract \texttt{evaluate()}. The part that owns the sensor calls \texttt{evaluate()} from its own change notification. The sensor holds the joint through a \texttt{WeakRef} and does not connect back, which would be a reference-counted cycle.
+
+\texttt{JointLimitSensorModel} is edge-triggered. It emits when the angle arrives on the minimum or the maximum, and again when the angle leaves. \texttt{CollisionSensorModel} is also edge-triggered, on the joint's \texttt{blocked} flag. It does not query physics. The flag is set by the arm, described next.
+
+\subsection{Collision port}
+Before committing a revolute step, \texttt{ArmModel} asks \texttt{CollisionCheckerModel.is\_blocked()}. The domain type is abstract. In the scene the implementation is \texttt{PhysicsCollisionChecker}, which shape-casts each moving link against the blocking layers and ignores the link's immediate neighbours, because those always touch at the shared joint. The base is not tested against the floor it rests on. If the arm was free and the candidate step is blocked, the joint is returned to its previous angle and marked blocked, with the contact description. If the arm was already touching, the step is kept, so a start pose that overlaps the environment can still move clear. \texttt{RobotSceneView} warns on the first physics frame when that is the case, and says that protection stays off until the arm is free.
+
+\section{Interactions and Data Flow}
+\subsection{Joint command}
+Consider a drag of the \texttt{joint2} slider.
+\begin{enumerate}
+  \item During the drag, \texttt{JointAnglePanelView} shows the candidate angle on the row. It does not submit a command, and the joint model is unchanged.
+  \item On release it constructs \texttt{RotateJointCommandModel} for that joint and the released angle, and calls \texttt{RobotController.submit()}.
+  \item On the next physics frame \texttt{CommandQueue.update()} starts the command. \texttt{start()} only calls \texttt{set\_target()} on the joint. The queue emits \texttt{command\_started}, and \texttt{EventLogView} appends the command's \texttt{describe()} text.
+  \item \texttt{ArmModel.advance()} eases the joint toward the target, at most one speed step. The joint emits \texttt{changed}.
+  \item \texttt{RevoluteJointView} rebuilds its basis from the model's local transform. The panel row leaves the drag preview and shows the live angle. The tip label prints the origin of the effector transform.
+  \item Further frames repeat the advance until \texttt{is\_at()} is true for the angle this command asked for. The queue then emits \texttt{command\_finished} and may start the next command. A typed angle confirmed with Enter follows the same path from step~2.
+\end{enumerate}
+
+\subsection{Blocked step}
+When the candidate angle would enter a blocking layer, \texttt{advance} rolls the joint back and calls \texttt{halt\_at()}, which snaps the target to the current angle, sets \texttt{blocked}, and notifies. \texttt{CollisionSensorModel.evaluate()} sees the rising edge and emits \texttt{triggered}. The log prints the message. \texttt{RotateJointCommandModel.is\_done()} is true when the joint is blocked and no longer moving, so the queue proceeds instead of waiting for an angle the arm is not allowed to reach. A later step that stays free clears the flag, and the sensor emits again on that falling edge.

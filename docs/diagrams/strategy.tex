@@ -1,0 +1,15 @@
+\begin{tikzpicture}[
+  font=\footnotesize,
+  cls/.style={draw=accent, line width=0.7pt, align=center, inner sep=4pt},
+  use/.style={-{Stealth[length=1.8mm]}, line width=0.55pt, draw=dark},
+  inh/.style={-{Triangle[open, length=2.3mm, width=2.4mm]}, line width=0.55pt, draw=dark}
+]
+\node[cls] (arm) at (0,0) {\texttt{ArmModel}};
+\node[cls] (kin) at (4.2,0) {\texttt{KinematicsModel}};
+\node[cls] (fwd) at (8.9,0) {\texttt{ForwardKinematicsModel}};
+\node[cls] (joint) at (8.9,-1.55) {\texttt{JointModel.local\_transform()}};
+
+\draw[use] (arm) -- node[above, font=\scriptsize] {forward} (kin);
+\draw[inh] (fwd) -- (kin);
+\draw[use] (fwd) -- node[left, font=\scriptsize] {per joint} (joint);
+\end{tikzpicture}

@@ -1,0 +1,17 @@
+\chapter{Conclusion and Future Work}
+\label{ch:conclusion}
+
+\section{Conclusion}
+The project is a four-joint revolute arm with a parallel gripper, running in Godot~4.7. The operator sets joint angles and gripper closure, reads the tip from forward kinematics, and gets limit and collision lines in a log. Rigid bodies can be carried when both fingers touch them.
+
+The design goal was to keep that behaviour out of the scene scripts that draw it. Configuration is applied to the views, the views build a scene-free \texttt{ArmModel}, and a small controller runs a command queue and then one domain step per frame. Command, observer, strategy, and the collision adapter are each there because a direct alternative would have coupled the UI, the physics server, or a single formula to the rest of the arm. The hierarchies and the composition root were left as ordinary structure, described in Section~\ref{sec:not-patterns}, rather than named as further patterns.
+
+The same split is what the tests use. Ninety-one GdUnit4 cases, run headlessly on 29~November~2026, passed, including a scene suite that drives the real panel and a collision suite that never opens a physics world.
+
+\section{Future Work}
+\begin{itemize}
+  \item An inverse-kinematics \texttt{KinematicsModel}, so a Cartesian tip target can be turned into joint goals and submitted as commands. The arm already calls the solver through one method.
+  \item A second joint kind, for example prismatic, implemented as \texttt{local\_transform()} plus a matching view with \texttt{create\_model()} and \texttt{bind()}. The forward solver would stay as it is.
+  \item Undo, or a saved list of commands, built on \texttt{CommandModel}. The current commands can be replayed by constructing them again; they cannot restore the previous target.
+  \item A domain model of grasping, in place of freezing and reparenting a body inside \texttt{GraspView}, and a test that does not depend on the finger areas.
+\end{itemize}
