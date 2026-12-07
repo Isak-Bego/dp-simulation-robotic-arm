@@ -108,11 +108,9 @@ func _connect_sources(controller: RobotController) -> void:
         for sensor in joint.sensors:
             sensor.triggered.connect(_on_sensor_triggered)
     if arm.effector != null:
-        for sensor in arm.effector.sensors:
+        for sensor in arm.effector.sensors: 
             sensor.triggered.connect(_on_sensor_triggered)
 \end{lstlisting}
-
-A polling log was rejected because a one-frame edge, such as arriving on a limit and leaving it, is easy to skip, and the log would have to read every sensor flag itself. A hand-written listener list was unnecessary: Godot signals already connect, disconnect, and drop with the node~\cite{godotdocs}.
 
 \subsection{Consequences and Trade-offs}
 The domain suites can connect a local callable to \texttt{triggered} or \texttt{changed} and assert the messages, with no UI. The flow is indirect. Finding who reacts to a limit means looking at the subscribers, which today are the log and, for \texttt{changed}, the views and the panel. The arm deliberately has no fan-in signal that would re-emit every part, for the cycle reason above. Callers that want all events walk the parts, as the log does.

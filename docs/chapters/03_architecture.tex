@@ -2,7 +2,7 @@
 \label{ch:architecture}
 
 \section{Architectural Overview}
-The program is arranged in four parts: configuration, presentation, control, and domain. Source dependencies point downward. Presentation knows about control and domain. Control knows about domain. Domain knows about neither, and neither domain nor control mentions a scene node. When the domain or the queue has something to report, it emits a signal. Views subscribe. They do not get polled.
+The program is arranged in four parts: configuration, presentation, control, and domain. Source dependencies point downward. Presentation knows about control and domain. Control knows about domain. Domain knows about neither, and neither domain nor control mentions a scene node. When the domain or the queue has something to report, it emits a signal, which views subscribe to. 
 
 Configuration is applied one step earlier than the domain exists. On ready, \texttt{RobotSceneView} asks \texttt{RobotConfig} to copy \path{config/robot.cfg} onto the joint views. It then builds \texttt{ArmModel} from those views, installs \texttt{ForwardKinematicsModel} and a \texttt{PhysicsCollisionChecker}, and hands the arm to a \texttt{RobotController}. From that moment the scene is a blueprint that has already been read. Figure~\ref{fig:architecture} shows the layers.
 

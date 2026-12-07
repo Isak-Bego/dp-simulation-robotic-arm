@@ -1,8 +1,6 @@
 \chapter{Requirements}
 \label{ch:requirements}
 
-The requirements below describe the system that was built. An earlier outline of this report asked for a control that places the tool tip at a chosen Cartesian position. The arm is driven in joint space. The panel displays the tip; it does not accept a tip target. Cartesian placement is recorded as future work in Chapter~\ref{ch:conclusion}.
-
 \section{Functional Requirements}
 \begin{longtable}{@{}p{1.5cm}p{13.2cm}@{}}
 \caption{Functional requirements of the simulation.}
@@ -38,6 +36,6 @@ FR-10 & While the gripper is closing, a rigid body touched by both finger zones 
 \end{itemize}
 
 \section{Constraints and Assumptions}
-The simulation runs on Godot~4.7 with GDScript~\cite{godotdocs}. The project feature flag is \texttt{4.7}. The 3D physics engine selected in \path{project.godot} is Jolt Physics~\cite{joltphysics}. No native plugin is added beyond the engine. Tests use the GdUnit4 addon shipped in the repository~\cite{gdunit4}. The course report is an A4 document; the program itself is the Git repository named above.
+The simulation runs on Godot~4.7 with GDScript~\cite{godotdocs}. The project feature flag is \texttt{4.7}. The 3D physics engine selected in \path{project.godot} is Jolt Physics~\cite{joltphysics}. No native plugin is added beyond the engine. Tests use the GdUnit4 addon shipped in the repository~\cite{gdunit4}.
 
 The arm is assumed to be one serial chain. Each joint view, and the effector view, is a direct child of the previous link and has an identity basis at rest. Only the node's position is used as the link offset. The physics layers are named in the project: environment, robot, and objects. The arm refuses steps into the environment layer and into itself. Objects, including the balls in the main scene, may be pushed. Collision protection is suspended while the start pose is already in contact, so the arm can move clear. Grasping is a presentation behaviour on top of the gripper model, as described in Chapter~\ref{ch:implementation}.
