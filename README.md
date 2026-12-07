@@ -34,6 +34,8 @@ On macOS the executable inside the app bundle is `Godot.app/Contents/MacOS/Godot
 
 ## Demonstration
 
+Short demonstration shows robot picking up one ball and moving it to the other box.
+
 https://github.com/user-attachments/assets/8d55fc08-65d8-4f23-81b1-983084c8dfa4
 
 
