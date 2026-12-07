@@ -31,3 +31,10 @@ On macOS the executable inside the app bundle is `Godot.app/Contents/MacOS/Godot
 **Gripper:** the button toggles open and close. The slider under it sets closure from 0 (open) to 1 (closed). Release the slider to apply it.
 
 **Camera:** right-drag orbits, middle-drag pans, and the scroll wheel zooms.
+
+## Demonstration
+
+https://github.com/user-attachments/assets/8d55fc08-65d8-4f23-81b1-983084c8dfa4
+
+
+
