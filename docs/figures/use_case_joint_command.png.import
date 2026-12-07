@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cu01d8o5hahmt"
-path="res://.godot/imported/Asphalt033.png-cab82bc5758086e1d5eadf18325747d2.ctex"
+uid="uid://do0lky0lwkmdh"
+path="res://.godot/imported/use_case_joint_command.png-9cd1291c5bbbfc49a75ac233bd21be66.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://presentation/materials/Asphalt033_2K-JPG/Asphalt033.png"
-dest_files=["res://.godot/imported/Asphalt033.png-cab82bc5758086e1d5eadf18325747d2.ctex"]
+source_file="res://docs/figures/use_case_joint_command.png"
+dest_files=["res://.godot/imported/use_case_joint_command.png-9cd1291c5bbbfc49a75ac233bd21be66.ctex"]
 
 [params]
 

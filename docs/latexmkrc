@@ -1,0 +1,3 @@
+# Local workaround: system biber fails on this macOS (lipo -extract_family unsupported).
+# Uses the existing main.bbl; remove this file once biber is updated.
+$bibtex_use = 0;

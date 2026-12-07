@@ -2,13 +2,29 @@
 .godot/
 /android/
 
-# Written report: keep LaTeX sources and the compiled PDF; ignore build artifacts
-/docs/**
-!/docs/**/
-!/docs/*.tex
-!/docs/*.pdf
-!/docs/**/*.tex
-!/docs/**/*.pdf
+# OS metadata, editor settings, and local logs
+.DS_Store
+logs/
+.vscode/
 
 # GdUnit4 test run artifacts
 /reports/
+
+# LaTeX build artifacts. Sources, figures, the bibliography, and the PDF stay.
+/docs/**/*.aux
+/docs/**/*.bbl
+/docs/**/*.bcf
+/docs/**/*.blg
+/docs/**/*.fdb_latexmk
+/docs/**/*.fls
+/docs/**/*.lof
+/docs/**/*.log
+/docs/**/*.lot
+/docs/**/*.out
+/docs/**/*.run.xml
+/docs/**/*.synctex.gz
+/docs/**/*.toc
+/docs/**/*.xdv
+/docs/**/.gitkeep
+/docs/logs/
+/docs/README.md
